@@ -21,7 +21,7 @@ import java.util.logging.Logger;
  *
  * @author Joshua Wilson
  * @see Contact
- * @see javax.persistence.EntityManager
+ * @see EntityManager
  */
 @RequestScoped
 public class ContactRepository {
@@ -101,7 +101,7 @@ public class ContactRepository {
     /**
      * <p>Persists the provided Contact object to the application database using the EntityManager.</p>
      *
-     * <p>{@link javax.persistence.EntityManager#persist(Object) persist(Object)} takes an entity instance, adds it to the
+     * <p>{@link EntityManager#persist(Object) persist(Object)} takes an entity instance, adds it to the
      * context and makes that instance managed (ie future updates to the entity will be tracked)</p>
      *
      * <p>persist(Object) will set the @GeneratedValue @Id for an object.</p>
@@ -122,7 +122,7 @@ public class ContactRepository {
     /**
      * <p>Updates an existing Contact object in the application database with the provided Contact object.</p>
      *
-     * <p>{@link javax.persistence.EntityManager#merge(Object) merge(Object)} creates a new instance of your entity,
+     * <p>{@link EntityManager#merge(Object) merge(Object)} creates a new instance of your entity,
      * copies the state from the supplied entity, and makes the new copy managed. The instance you pass in will not be
      * managed (any changes you make will not be part of the transaction - unless you call merge again).</p>
      *

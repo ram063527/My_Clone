@@ -1,4 +1,4 @@
-package uk.ac.newcastle.enterprisemiddleware.contact;
+package uk.ac.newcastle.enterprisemiddleware.customer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -9,8 +9,6 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
-import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
-import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRestService;
 
 
 import static io.restassured.RestAssured.given;
@@ -88,7 +86,7 @@ public class CustomerRestServiceIntegrationTest {
     @Order(2) // Run after creating testCustomer, before duplicate email check
     @DisplayName("Test POST /customers - Create Second Valid Customer for Sorting Test")
     void testCreateSecondValidCustomer(){
-        given().
+       given().
                 contentType(ContentType.JSON).
                 body(testCustomer2).
                 when()

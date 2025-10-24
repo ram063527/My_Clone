@@ -37,8 +37,7 @@ public class Customer implements Serializable {
     @Column(name = "last_name")
     private String lastName;
 
-    @NotNull
-    @NotEmpty
+    @NotBlank
     @Email(message = "The email address must be in the format of name@domain.com")
     private String email;
 

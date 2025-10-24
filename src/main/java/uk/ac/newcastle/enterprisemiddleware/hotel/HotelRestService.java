@@ -1,0 +1,144 @@
+package uk.ac.newcastle.enterprisemiddleware.hotel;
+
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
+import org.jboss.resteasy.reactive.Cache;
+import uk.ac.newcastle.enterprisemiddleware.util.RestServiceException;
+
+import javax.inject.Inject;
+import javax.inject.Named;
+import javax.persistence.NoResultException;
+import javax.transaction.Transactional;
+import javax.validation.ConstraintViolation;
+import javax.validation.ConstraintViolationException;
+import javax.ws.rs.*;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Logger;
+
+@Path("/hotels")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public class HotelRestService {
+
+    @Inject
+    @Named("logger")
+    Logger log;
+
+    @Inject
+    HotelService service;
+
+    @GET
+    @Operation(summary = "Fetch all Hotels", description = "Returns a JSON array of all Hotels in the database")
+    @APIResponse(responseCode = "200", description = "List of all Hotels")
+    public Response retrieveAllHotels() {
+        List<Hotel> hotels = service.findAllOrderedByName();
+        return Response.ok(hotels).build();
+    }
+
+    @GET
+    @Cache
+    @Path("/{id:[0-9]+}")
+    @Operation(
+            summary = "Fetch a Hotel by id",
+            description = "Returns a JSON representation of the Hotel object with the provided id."
+    )
+    @APIResponses(value = {
+            @APIResponse(responseCode = "200", description = "Hotel found"),
+            @APIResponse(responseCode = "404", description = "Hotel with id not found")
+    })
+    public Response retrieveHotelById(
+            @Parameter(description = "Id of the Hotel to be fetched", required = true)
+            @Schema(minimum = "1")
+            @PathParam("id") Long id
+    ) {
+        Hotel hotel = service.findById(id);
+        if (hotel == null) {
+            throw new RestServiceException("Hotel with id " + id + " not found", Response.Status.NOT_FOUND);
+        }
+        return Response.ok(hotel).build();
+    }
+
+
+    @GET
+    @Cache
+    @Path("/phonenumber/{phoneNumber:0\\d{10}}")
+    @Operation(
+            summary = "Fetch a Hotel by phone number",
+            description = "Returns a JSON representation of the Hotel object with the provided phone number."
+    )
+    @APIResponses(value = {
+            @APIResponse(responseCode = "200", description = "Hotel found"),
+            @APIResponse(responseCode = "404", description = "Hotel with phone number not found")
+    })
+    public Response retrieveHotelByPhoneNumber(
+            @Parameter(description = "Phone number of the Hotel to be fetched", required = true)
+            @PathParam("phoneNumber") String phoneNumber
+    ) {
+       Hotel hotel;
+       try {
+              hotel = service.findByPhoneNumber(phoneNumber);
+         } catch (NoResultException e) {
+              throw new RestServiceException("Hotel with phone number " + phoneNumber + " not found", Response.Status.NOT_FOUND);
+       }
+        return Response.ok(hotel).build();
+    }
+
+    @POST
+    @Operation(
+            summary = "Add a new Hotel",
+            description = "Add a new Hotel object in the database."
+    )
+    @APIResponses(value = {
+            @APIResponse(responseCode = "201", description = "Hotel created successfully"),
+            @APIResponse(responseCode = "400", description = "Invalid Hotel object supplied"),
+            @APIResponse(responseCode = "409", description = "Hotel with given phone number already exists"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
+    })
+    @Transactional
+    public Response createHotel(
+            @RequestBody(
+                    description = "JSON representation of the Hotel object to be added to the database",
+                    required = true)
+             Hotel hotel
+    ) {
+        if (hotel == null) {
+            throw new RestServiceException("Bad Request: Hotel object must be provided", Response.Status.BAD_REQUEST);
+        }
+        Response.ResponseBuilder builder;
+        try{
+            // clear the id before creation if accidentally set
+            hotel.setId(null);
+            service.create(hotel);
+            builder = Response.status(Response.Status.CREATED).entity(hotel);
+        }
+        catch (ConstraintViolationException ex){
+            // Handle bean validation issues
+            Map<String, String> responseObj = new HashMap<>();
+
+            for(ConstraintViolation<?> violation : ex.getConstraintViolations()) {
+                responseObj.put(violation.getPropertyPath().toString(), violation.getMessage());
+            }
+            throw new RestServiceException("Bad Request: Constraint Violation", responseObj, Response.Status.BAD_REQUEST,ex);
+        }
+        catch (UniquePhoneNumberException ex){
+            Map<String, String> responseObj = new HashMap<>();
+            responseObj.put("phoneNumber",ex.getMessage());
+            throw new RestServiceException("Bad Request: Phone number conflict", responseObj, Response.Status.CONFLICT,ex);
+        }
+        catch (Exception ex) {
+            throw new RestServiceException(ex.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, ex);
+        }
+        log.info("HotelRestService.createHotel() - Created Hotel " + hotel.getName());
+        return builder.build();
+
+    }
+
+}

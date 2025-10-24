@@ -16,7 +16,7 @@ import java.util.Set;
  * @author Joshua Wilson
  * @see Contact
  * @see ContactRepository
- * @see javax.validation.Validator
+ * @see Validator
  */
 @ApplicationScoped
 public class ContactValidator {

@@ -39,7 +39,7 @@ import java.util.logging.Logger;
  *
  * @author Joshua Wilson
  * @see ContactService
- * @see javax.ws.rs.core.Response
+ * @see Response
  */
 @Path("/contacts")
 @Consumes(MediaType.APPLICATION_JSON)
