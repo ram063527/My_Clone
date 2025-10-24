@@ -39,7 +39,7 @@ public class Hotel implements Serializable {
 
     @NotBlank
     @Size(min = 1, max = 50,message = "Hotel name cannot exceed 50 characters")
-    @Pattern(regexp = "[A-Za-z '-]+" , message = "Hotel name must contain only letters, spaces, hyphens and apostrophes, and must not be blank")
+    @Pattern(regexp = "[A-Za-z ]+" , message = "Hotel name must contain only letters, spaces, hyphens and apostrophes, and must not be blank")
     private String name;
 
     @NotBlank

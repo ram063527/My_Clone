@@ -27,13 +27,13 @@ public class Customer implements Serializable {
 
     @NotBlank
     @Size(min = 1, max = 25)
-    @Pattern(regexp = "[A-Za-z-']+", message = "First name must contain only letters, hyphens and apostrophes, and must not be blank")
+    @Pattern(regexp = "[A-Za-z ]+", message = "First name must contain only letters and spaces and must not be blank")
     @Column(name = "first_name")
     private String firstName;
 
     @NotBlank
     @Size(min = 1, max = 25)
-    @Pattern(regexp = "[A-Za-z-']+", message = "Last name must contain only letters, hyphens and apostrophes,and must not be blank")
+    @Pattern(regexp = "[A-Za-z ]+", message = "Last name must contain only letters and spaces and must not be blank")
     @Column(name = "last_name")
     private String lastName;
 
