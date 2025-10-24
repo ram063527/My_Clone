@@ -25,17 +25,15 @@ public class Customer implements Serializable {
     @GeneratedValue(strategy = GenerationType.TABLE)
     private Long id;
 
-    @NotNull
-    @NotEmpty
+    @NotBlank
     @Size(min = 1, max = 25)
-    @Pattern(regexp = "[A-Za-z-']+", message = "First name must contain only letters, hyphens and apostrophes")
+    @Pattern(regexp = "[A-Za-z-']+", message = "First name must contain only letters, hyphens and apostrophes, and must not be blank")
     @Column(name = "first_name")
     private String firstName;
 
-    @NotNull
-    @NotEmpty
+    @NotBlank
     @Size(min = 1, max = 25)
-    @Pattern(regexp = "[A-Za-z-']+", message = "Last name must contain only letters, hyphens and apostrophes")
+    @Pattern(regexp = "[A-Za-z-']+", message = "Last name must contain only letters, hyphens and apostrophes,and must not be blank")
     @Column(name = "last_name")
     private String lastName;
 
@@ -44,8 +42,7 @@ public class Customer implements Serializable {
     @Email(message = "The email address must be in the format of name@domain.com")
     private String email;
 
-    @NotNull
-    @NotEmpty
+    @NotBlank
     @Pattern(regexp = "^0\\d{10}$", message = "Phone number must start with 0 and be exactly 11 digits")
     @Column(name = "phone_number")
     private String phoneNumber;

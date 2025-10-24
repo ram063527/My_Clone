@@ -16,7 +16,6 @@ import javax.persistence.NoResultException;
 import javax.transaction.Transactional;
 import javax.validation.ConstraintViolation;
 import javax.validation.ConstraintViolationException;
-import javax.validation.Valid;
 import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
@@ -75,7 +74,7 @@ public class CustomerRestService {
 
     @GET
     @Cache
-    @Path("/email/{email:.+@.+}")
+    @Path("/email/{email:.+}")
     @Operation(
             summary = "Fetch a Customer by email",
             description = "Returns a JSON representation of the Customer object with the provided email."
@@ -112,7 +111,7 @@ public class CustomerRestService {
     @Transactional
     public Response createCustomer(
             @RequestBody(description = "JSON representation of the Customer object to be added to the database", required = true)
-            @Valid Customer customer
+            Customer customer // No need of @Valid here // since we are handlinmg it in our service layer
     ) {
         if(customer == null) {
             throw new RestServiceException("Bad Request: Customer object must be provided", Response.Status.BAD_REQUEST);
