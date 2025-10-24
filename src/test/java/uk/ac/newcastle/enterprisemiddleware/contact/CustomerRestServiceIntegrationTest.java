@@ -1,4 +1,4 @@
-package uk.ac.newcastle.enterprisemiddleware.customer;
+package uk.ac.newcastle.enterprisemiddleware.contact;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -9,6 +9,8 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
+import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
+import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRestService;
 
 
 import static io.restassured.RestAssured.given;
