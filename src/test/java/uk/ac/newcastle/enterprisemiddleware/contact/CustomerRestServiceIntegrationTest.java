@@ -1,4 +1,6 @@
-package uk.ac.newcastle.enterprisemiddleware.contact;
+package uk.ac.newcastle.enterprisemiddleware.customer;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.http.TestHTTPEndpoint;
@@ -7,13 +9,11 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
-import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
-import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRestService;
+
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.when;
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 @TestHTTPEndpoint(CustomerRestService.class)
@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class CustomerRestServiceIntegrationTest {
 
     private static Customer testCustomer;
+    private static Customer testCustomer2;
 
     private static Long createdCustomerId;
 
@@ -32,6 +33,30 @@ public class CustomerRestServiceIntegrationTest {
         testCustomer.setLastName("Pal");
         testCustomer.setEmail("paritoshpal@gmail.com");
         testCustomer.setPhoneNumber("01234567892");
+
+        // Expected to occur first in the sorted list
+        testCustomer2 = new Customer();
+        testCustomer2.setFirstName("Aditya");
+        testCustomer2.setLastName("Bakshi");
+        testCustomer2.setEmail("adityaBakshi@gmail.com");
+        testCustomer2.setPhoneNumber("07557445683");
+
+    }
+
+    @Test
+    @Order(0)
+    @DisplayName("Test GET /customers - Empty Database")
+    void testRetrieveCustomersEmptyDatabase(){
+        Response response  = when()
+                .get()
+                .then()
+                .statusCode(200)
+                .extract().response();
+
+        Customer [] retrievedCustomers = response.body().as(Customer[].class);
+
+        assertEquals(0, retrievedCustomers.length, "Should retrieve an empty list.");
+
     }
 
 
@@ -42,9 +67,9 @@ public class CustomerRestServiceIntegrationTest {
         Response response = given().
                 contentType(ContentType.JSON).
                 body(testCustomer).
-        when()
+                when()
                 .post().
-        then()
+                then()
                 .statusCode(201)
                 .body("id",notNullValue())
                 .body("firstName",equalTo(testCustomer.getFirstName()))
@@ -56,8 +81,28 @@ public class CustomerRestServiceIntegrationTest {
         createdCustomerId = response.jsonPath().getLong("id");
 
     }
+
     @Test
-    @Order(2)
+    @Order(2) // Run after creating testCustomer, before duplicate email check
+    @DisplayName("Test POST /customers - Create Second Valid Customer for Sorting Test")
+    void testCreateSecondValidCustomer(){
+        given().
+                contentType(ContentType.JSON).
+                body(testCustomer2).
+                when()
+                .post().
+                then()
+                .statusCode(201)
+                .body("id",notNullValue())
+                .body("firstName",equalTo(testCustomer2.getFirstName()))
+                .body("lastName",equalTo(testCustomer2.getLastName()))
+                .body("email",equalTo(testCustomer2.getEmail()))
+                .body("phoneNumber",equalTo(testCustomer2.getPhoneNumber()));
+    }
+
+
+    @Test
+    @Order(3)
     @DisplayName("Test POST /customers - Duplicate Email")
     void testCreateInvalidCustomerDuplicateEmail(){
         given()
@@ -100,7 +145,7 @@ public class CustomerRestServiceIntegrationTest {
         customer.setEmail("paritosh@gmail.com");
         customer.setPhoneNumber("01234567892");
         given()
-        .contentType(ContentType.JSON)
+                .contentType(ContentType.JSON)
                 .body(customer)
                 .when()
                 .post()
@@ -120,7 +165,7 @@ public class CustomerRestServiceIntegrationTest {
         customer.setEmail("paritosh@gmail.com");
         customer.setPhoneNumber("94031913956");
         given()
-        .contentType(ContentType.JSON)
+                .contentType(ContentType.JSON)
                 .body(customer)
                 .when()
                 .post()
@@ -144,20 +189,50 @@ public class CustomerRestServiceIntegrationTest {
 
         Customer [] retrievedCustomers = response.body().as(Customer[].class);
 
-        assertTrue(retrievedCustomers.length > 0,"Should retrieve at least one customer");
+        assertTrue(retrievedCustomers.length >=2,"Should retrieve at least two customer");
 
         boolean found  = false;
         for (Customer customer : retrievedCustomers) {
-            assertEquals(testCustomer.getFirstName(),customer.getFirstName());
-            assertEquals(testCustomer.getLastName(),customer.getLastName());
-            assertEquals(testCustomer.getEmail(),customer.getEmail());
-            assertEquals(testCustomer.getPhoneNumber(),customer.getPhoneNumber());
-            found = true;
-            break;
+            if (customer.getId().equals(createdCustomerId)) { // Use the ID saved earlier
+                assertEquals(testCustomer.getFirstName(),customer.getFirstName());
+                assertEquals(testCustomer.getLastName(),customer.getLastName());
+                assertEquals(testCustomer.getEmail(),customer.getEmail());
+                assertEquals(testCustomer.getPhoneNumber(),customer.getPhoneNumber());
+                found = true;
+                break;
+            }
         }
-        assertTrue(found,"The created customer was not found in the database" );
+        assertTrue(found,"The first created customer was not found in the database" );
 
     }
+
+    @Test
+    @Order(4)
+    @DisplayName("Test GET /customers - Verify sorting by lastName then firstName (ascending) ")
+    void testRetrieveCustomersSortedOrder(){
+        Response response = when()
+                .get()
+                .then()
+                .statusCode(200)
+                .extract().response();
+
+        Customer [] retrievedCustomers = response.body().as(Customer[].class);
+
+        assertEquals(2, retrievedCustomers.length, "Should retrieve exactly two customers for sorting check.");
+
+        // Check first customer (Bakshi)
+        assertEquals(testCustomer2.getLastName(), retrievedCustomers[0].getLastName(), "First customer's last name mismatch");
+        assertEquals(testCustomer2.getFirstName(), retrievedCustomers[0].getFirstName(), "First customer's first name mismatch");
+        assertEquals(testCustomer2.getEmail(), retrievedCustomers[0].getEmail(), "First customer's email mismatch");
+
+        // Check second customer (Pal)
+        assertEquals(testCustomer.getLastName(), retrievedCustomers[1].getLastName(), "Second customer's last name mismatch");
+        assertEquals(testCustomer.getFirstName(), retrievedCustomers[1].getFirstName(), "Second customer's first name mismatch");
+        assertEquals(testCustomer.getEmail(), retrievedCustomers[1].getEmail(), "Second customer's email mismatch");
+    }
+
+
+
 
 
     @Test
@@ -184,7 +259,7 @@ public class CustomerRestServiceIntegrationTest {
     void testRetrieveCustomerByIdNotFound(){
         long randomNonExistingId = 9833L;
         when()
-        .get("/{id}",randomNonExistingId)
+                .get("/{id}",randomNonExistingId)
                 .then()
                 .statusCode(404);
 
