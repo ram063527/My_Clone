@@ -55,13 +55,15 @@ public class BookingRestService {
             @Schema(minimum = "1")
             @PathParam("customerId") Long customerId
     ) {
-        if(customerId == null) {
-            throw new RestServiceException("Customer ID must be provided", Response.Status.BAD_REQUEST);
-        }
-        List<Booking> bookings = service.findAllBookingsByCustomerId(customerId);
-        log.info("BookingRestService.retrieveBookingsByCustomerId() - Found " + bookings.size
-                () + " bookings for customer ID: " + customerId);
-        return Response.ok(bookings).build();
+       try {
+           List<Booking> bookings = service.findAllBookingsByCustomerId(customerId);
+           return Response.ok(bookings).build();
+       } catch (ValidationException ve) {
+           Map<String,String> responseObj = new HashMap<>();
+              responseObj.put("customerId", ve.getMessage());
+           throw new RestServiceException("Customer not found", responseObj, Response.Status.NOT_FOUND, ve);
+
+       }
     }
 
     /**
@@ -140,7 +142,7 @@ public class BookingRestService {
             for (ConstraintViolation<?> violation : ce.getConstraintViolations()) {
                 responseObj.put(violation.getPropertyPath().toString(), violation.getMessage());
             }
-            throw new RestServiceException("Bad Request: Validation failed", responseObj, Response.Status.BAD_REQUEST, ce);
+            throw new RestServiceException("Bad Request: Booking validation failed", responseObj, Response.Status.BAD_REQUEST, ce);
 
         } catch (CustomerNotFoundException e) {
             Map<String, String> responseObj = new HashMap<>();
@@ -154,8 +156,8 @@ public class BookingRestService {
         }
         catch (UniqueBookingException e) {
             Map<String, String> responseObj = new HashMap<>();
-            responseObj.put("booking", e.getMessage());
-            throw new RestServiceException("Conflict: A booking for this customer at this hotel on this date already exists", responseObj, Response.Status.CONFLICT, e);
+            responseObj.put("bookingDate", "A booking already exists for this hotel on the specified date");
+            throw new RestServiceException("Conflict", responseObj, Response.Status.CONFLICT, e);
         }
         catch (Exception e) {
             // Handle unexpected exceptions

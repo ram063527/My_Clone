@@ -11,6 +11,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRestService;
 
+import javax.inject.Inject;
+import javax.persistence.EntityManager;
+import javax.transaction.Transactional;
+
 import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.when;
 import static org.hamcrest.Matchers.*;
@@ -21,12 +25,26 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestHTTPEndpoint(HotelRestService.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @QuarkusTestResource(H2DatabaseTestResource.class)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HotelRestServiceIntegrationTest {
 
     private static final Logger log = LoggerFactory.getLogger(HotelRestServiceIntegrationTest.class);
     private static Hotel hotel;
     private static Hotel hotel2;
     private static Long createdHotelId;
+
+
+    @Inject
+    EntityManager em;  //
+
+    @BeforeAll  //
+    @Transactional
+    void cleanDatabase() {
+        em.createNativeQuery("DELETE FROM booking").executeUpdate();
+        em.createNativeQuery("DELETE FROM customer").executeUpdate();
+        em.createNativeQuery("DELETE FROM hotel").executeUpdate();
+        em.flush();
+    }
 
     @BeforeAll
     static void setupTestData() {

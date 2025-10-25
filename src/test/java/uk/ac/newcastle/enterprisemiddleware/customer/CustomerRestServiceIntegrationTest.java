@@ -2,6 +2,7 @@ package uk.ac.newcastle.enterprisemiddleware.customer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import io.quarkus.test.TestTransaction;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.http.TestHTTPEndpoint;
 import io.quarkus.test.h2.H2DatabaseTestResource;
@@ -11,6 +12,10 @@ import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
 
 
+import javax.inject.Inject;
+import javax.persistence.EntityManager;
+import javax.transaction.Transactional;
+
 import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.when;
 import static org.hamcrest.Matchers.*;
@@ -19,12 +24,27 @@ import static org.hamcrest.Matchers.*;
 @TestHTTPEndpoint(CustomerRestService.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @QuarkusTestResource(H2DatabaseTestResource.class)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)  //
 public class CustomerRestServiceIntegrationTest {
+
+
+    @Inject
+    EntityManager em;  // ✅ Non-static injection works
+
+    @BeforeAll  // ✅ Can be non-static with PER_CLASS
+    @Transactional
+    void cleanDatabase() {
+        em.createNativeQuery("DELETE FROM booking").executeUpdate();
+        em.createNativeQuery("DELETE FROM customer").executeUpdate();
+        em.createNativeQuery("DELETE FROM hotel").executeUpdate();
+        em.flush();
+    }
 
     private static Customer testCustomer;
     private static Customer testCustomer2;
 
     private static Long createdCustomerId;
+
 
     @BeforeAll
     static void setupTestData(){

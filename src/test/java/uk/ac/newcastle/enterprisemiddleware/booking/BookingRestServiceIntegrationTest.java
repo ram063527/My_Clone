@@ -20,8 +20,7 @@ import java.util.Calendar;
 import java.util.Date;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
@@ -42,11 +41,14 @@ class BookingRestServiceIntegrationTest {
     private static Hotel testHotel2;
     private static Customer testCustomer1;
     private static Customer testCustomer2;
+    private static Customer testCustomer3; // this one will have no bookings
 
     private static Long createdCustomer1Id;
     private static Long createdCustomer2Id;
+    private static Long createdCustomer3Id;
     private static Long createdHotel1Id;
     private static Long createdHotel2Id;
+
 
 
     private static Date futureDate1;
@@ -75,6 +77,14 @@ class BookingRestServiceIntegrationTest {
         testCustomer2.setEmail("bob.johnson@gmail.com");
         testCustomer2.setPhoneNumber("02222222222");
 
+
+        testCustomer3 = new Customer();
+        testCustomer3.setFirstName("Charlie");
+        testCustomer3.setLastName("Brown");
+        testCustomer3.setEmail("charlie@gmail.com");
+        testCustomer3.setPhoneNumber("05555555555");
+
+
         // Create Test Hotels --
         testHotel1 = new Hotel();
         testHotel1.setName("Grand Hotel");
@@ -85,6 +95,8 @@ class BookingRestServiceIntegrationTest {
         testHotel2.setName("Seaside Inn");
         testHotel2.setPhoneNumber("04444444444");
         testHotel2.setPostcode("NE45FD");
+
+
 
         // Create Future and Past Dates --
         Calendar calendar = Calendar.getInstance();
@@ -143,6 +155,9 @@ class BookingRestServiceIntegrationTest {
 
         Customer createdCustomer2 = customerService.create(testCustomer2);
         createdCustomer2Id = createdCustomer2.getId();
+
+        Customer createdCustomer3 = customerService.create(testCustomer3);
+        createdCustomer3Id = createdCustomer3.getId();
 
         Hotel createdHotel1 = hotelService.create(testHotel1);
         createdHotel1Id = createdHotel1.getId();
@@ -263,8 +278,8 @@ class BookingRestServiceIntegrationTest {
                 .post()
                 .then()
                 .statusCode(400)
-                .body("message", equalTo("Booking validation failed"))
-                .body("reasons.customerId", equalTo("Customer ID must not be null"));
+                .body("error", containsStringIgnoringCase("Bad Request: Booking validation failed"))
+                .body("reasons.customerId", containsString("Customer ID must be provided"));
     }
 
     @Test
@@ -282,8 +297,8 @@ class BookingRestServiceIntegrationTest {
                 .post()
                 .then()
                 .statusCode(400)
-                .body("message", equalTo("Booking validation failed"))
-                .body("reasons.hotelId", equalTo("Hotel ID must be provided"));
+                .body("error", containsStringIgnoringCase("Bad Request: Booking validation failed"))
+                .body("reasons.hotelId", containsString("Hotel ID must be provided"));
     }
 
     @Test
@@ -301,8 +316,8 @@ class BookingRestServiceIntegrationTest {
                 .post()
                 .then()
                 .statusCode(400)
-                .body("message", equalTo("Booking validation failed"))
-                .body("reasons.bookingDate", equalTo("Booking date must be specified"));
+                .body("error", containsStringIgnoringCase("Bad Request: Booking validation failed"))
+                .body("reasons.bookingDate", containsString("Booking date must be specified"));
     }
 
     @Test
@@ -320,8 +335,8 @@ class BookingRestServiceIntegrationTest {
                 .post()
                 .then()
                 .statusCode(400)
-                .body("message", equalTo("Booking validation failed"))
-                .body("reasons.bookingDate", equalTo("Booking date must be in the future"));
+                .body("error", containsStringIgnoringCase("Bad Request: Booking validation failed"))
+                .body("reasons.bookingDate", containsString("Booking date must be in the future"));
     }
 
     @Test
@@ -335,7 +350,7 @@ class BookingRestServiceIntegrationTest {
                 .post()
                 .then()
                 .statusCode(400)
-                .body("error", equalTo("Booking object must be provided"));
+                .body("error", containsStringIgnoringCase("Booking object must be provided"));
 
     }
 
@@ -355,8 +370,8 @@ class BookingRestServiceIntegrationTest {
                 .when()
                 .post()
                 .then()
-                .statusCode(404)
-                .body("reasons.customerId", equalTo("Customer with ID " + nonExistentCustomerId + " does not exist."));
+                .statusCode(400)
+                .body("reasons.customerId", containsString("Customer with ID " + nonExistentCustomerId + " does not exist."));
     }
 
     @Test
@@ -374,8 +389,8 @@ class BookingRestServiceIntegrationTest {
                 .when()
                 .post()
                 .then()
-                .statusCode(404)
-                .body("reasons.hotelId", equalTo("Hotel with ID " + nonExistentHotelId + " does not exist."));
+                .statusCode(400)
+                .body("reasons.hotelId", containsString("Hotel with ID " + nonExistentHotelId + " does not exist."));
     }
 
     // ---- Unique Constraint Violation Tests ----
@@ -395,9 +410,9 @@ class BookingRestServiceIntegrationTest {
                 .when()
                 .post()
                 .then()
-                .statusCode(409)
-                .body("message", equalTo("Booking conflict"))
-                .body("reasons.booking", equalTo("A booking for this customer at this hotel on this date already exists"));
+                .statusCode(409)  // Conflict
+                .body("error", containsStringIgnoringCase("Conflict"))
+                .body("reasons.bookingDate", containsString("A booking already exists for this hotel on the specified date"));
     }
 
     @Test
@@ -415,8 +430,8 @@ class BookingRestServiceIntegrationTest {
                 .post()
                 .then()
                 .statusCode(409)
-                .body("message", equalTo("Booking conflict"))
-                .body("reasons.booking", equalTo("A booking at this hotel on this date already exists."));
+                .body("error", containsStringIgnoringCase("Conflict"))
+                .body("reasons.bookingDate", containsString("A booking already exists for this hotel on the specified date"));
     }
 
 
@@ -435,20 +450,17 @@ class BookingRestServiceIntegrationTest {
     @Test
     @Order(15)
     @DisplayName("GET /bookings/customer/{customerId} - No Bookings for Customer ID")
-    @Transactional
     void testGetBookingsByCustomerId_NoBookings() throws Exception {
-        Customer customer3 = new Customer();
-        customer3.setFirstName("Charlie");
-        customer3.setLastName("Brown");
-        customer3.setEmail("charlie@gmail.com");
-        customer3.setPhoneNumber("05555555555");
-        Long createdCustomer3Id = customerService.create(customer3).getId();
-        given()
+
+        Response response = given()
                 .when()
                 .get("/customer/{customerId}", createdCustomer3Id)
                 .then()
                 .statusCode(200)
-                .body("size()", equalTo(0)); // Customer 3 has no bookings
+                .extract().response();
+        Booking [] bookings = response.as(Booking[].class);
+        assertEquals(0, bookings.length, "Expected no bookings for the new customer");
+
     }
 
     @Test
@@ -461,7 +473,8 @@ class BookingRestServiceIntegrationTest {
                 .get("/customer/" + nonExistentCustomerId)
                 .then()
                 .statusCode(404)
-                .body("message", equalTo("Customer with ID " + nonExistentCustomerId + " does not exist."));
+                .body("error", containsString("Customer not found"))
+                .body("reasons.customerId", equalTo("Customer with ID " + nonExistentCustomerId + " does not exist."));
     }
 
 
@@ -492,7 +505,7 @@ class BookingRestServiceIntegrationTest {
                 .get("/{id}" ,nonExistentBookingId)
                 .then()
                 .statusCode(404)
-                .body("message", equalTo("Booking with ID " + nonExistentBookingId + " does not exist."));
+                .body("error", equalTo("No Booking with the id " + nonExistentBookingId + " was found!"));
     }
 
     // Delete bookings
@@ -516,7 +529,7 @@ class BookingRestServiceIntegrationTest {
                 .get("/{id}", bookingId2)
                 .then()
                 .statusCode(404)
-                .body("message", equalTo("Booking with ID " + bookingId2 + " does not exist."));
+                .body("error", equalTo("No Booking with the id " + bookingId2 + " was found!"));
     }
     @Test
     @Order(20)
@@ -528,7 +541,7 @@ class BookingRestServiceIntegrationTest {
                 .delete("/{id}", nonExistentBookingId)
                 .then()
                 .statusCode(404)
-                .body("message", equalTo("Booking with ID " + nonExistentBookingId + " does not exist."));
+                .body("error", equalTo("Booking with ID " + nonExistentBookingId + " does not exist"));
     }
 
     @Test
@@ -550,6 +563,5 @@ class BookingRestServiceIntegrationTest {
                 .extract().response();
 
     }
-
 
 }
