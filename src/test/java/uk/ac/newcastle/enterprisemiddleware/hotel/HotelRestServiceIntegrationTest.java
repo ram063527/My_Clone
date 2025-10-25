@@ -152,6 +152,27 @@ class HotelRestServiceIntegrationTest {
                 .body("reasons.name",notNullValue());
     }
 
+    @Test
+    @Order(4)
+    @DisplayName("Test POST /hotels - Name with Numbers")
+    void testCreateInvalidHotelWithNumbers(){
+        Hotel invalidHotel = new Hotel();
+        invalidHotel.setName("Hotel@34"); // Empty Name
+        invalidHotel.setPhoneNumber("09876543210");
+        invalidHotel.setPostcode("NE17RU");
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(invalidHotel)
+                .when()
+                .post()
+                .then()
+                .statusCode(400)
+                .body("error",notNullValue())
+                .body("reasons.name",notNullValue());
+    }
+
+
 
     @Test
     @Order(4)

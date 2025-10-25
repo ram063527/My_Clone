@@ -37,7 +37,7 @@ public class HotelService {
      * @return The Hotel with the specified id
      */
 
-    Hotel findById(Long id) {
+    public Hotel findById(Long id) {
         return crud.findById(id);
     }
 

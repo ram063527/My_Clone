@@ -137,7 +137,7 @@ public class CustomerRestServiceIntegrationTest {
 
     @Test
     @Order(3)
-    @DisplayName("Test POST /customers - Invalid Data (Blank Name)")
+    @DisplayName("Test POST /customers - Blank Name")
     void testCreateInvalidCustomerBlankName(){
         Customer customer = new Customer();
         customer.setFirstName("");
@@ -157,13 +157,74 @@ public class CustomerRestServiceIntegrationTest {
 
     @Test
     @Order(3)
-    @DisplayName("Test POST /customers - Invalid Data (Invalid Phone Number)")
-    void testCreateInvalidCustomerBadPhone(){
+    @DisplayName("Test POST /customers - Invalid Name)")
+    void testCreateInvalidCustomerInvalidName(){
+        Customer customer = new Customer();
+        customer.setFirstName("Paritosh123");
+        customer.setLastName("Pal");
+        customer.setEmail("paritosh@gmail.com");
+        customer.setPhoneNumber("01234567892");
+        given()
+                .contentType(ContentType.JSON)
+                .body(customer)
+                .when()
+                .post()
+                .then()
+                .statusCode(400)
+                .body("error", notNullValue())
+                .body("reasons.firstName", notNullValue());
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("Test POST /customers - Name too long)")
+    void testCreateInvalidCustomerNameTooLong(){
+        Customer customer = new Customer();
+        customer.setFirstName("A".repeat(26));
+        customer.setLastName("Pal");
+        customer.setEmail("paritosh@gmail.com");
+        customer.setPhoneNumber("01234567892");
+        given()
+                .contentType(ContentType.JSON)
+                .body(customer)
+                .when()
+                .post()
+                .then()
+                .statusCode(400)
+                .body("error", notNullValue())
+                .body("reasons.firstName", notNullValue());
+    }
+
+
+    @Test
+    @Order(3)
+    @DisplayName("Test POST /customers - Long Phone Number")
+    void testCreateInvalidCustomerLongPhone(){
         Customer customer = new Customer();
         customer.setFirstName("Paritosh");
         customer.setLastName("Pal");
         customer.setEmail("paritosh@gmail.com");
         customer.setPhoneNumber("94031913956");
+        given()
+                .contentType(ContentType.JSON)
+                .body(customer)
+                .when()
+                .post()
+                .then()
+                .statusCode(400)
+                .body("error",notNullValue())
+                .body("reasons.phoneNumber",containsString("Phone number must start with 0 and be exactly 11 digits"));
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("Test POST /customers -  Short Phone Number)")
+    void testCreateInvalidCustomerShortPhone(){
+        Customer customer = new Customer();
+        customer.setFirstName("Paritosh");
+        customer.setLastName("Pal");
+        customer.setEmail("paritosh@gmail.com");
+        customer.setPhoneNumber("1234");
         given()
                 .contentType(ContentType.JSON)
                 .body(customer)
