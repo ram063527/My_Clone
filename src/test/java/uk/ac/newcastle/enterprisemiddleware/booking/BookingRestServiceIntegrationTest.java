@@ -370,7 +370,7 @@ class BookingRestServiceIntegrationTest {
                 .when()
                 .post()
                 .then()
-                .statusCode(400)
+                .statusCode(404)
                 .body("reasons.customerId", containsString("Customer with ID " + nonExistentCustomerId + " does not exist."));
     }
 
@@ -389,7 +389,7 @@ class BookingRestServiceIntegrationTest {
                 .when()
                 .post()
                 .then()
-                .statusCode(400)
+                .statusCode(404)
                 .body("reasons.hotelId", containsString("Hotel with ID " + nonExistentHotelId + " does not exist."));
     }
 

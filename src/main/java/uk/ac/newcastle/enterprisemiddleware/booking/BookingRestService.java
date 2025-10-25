@@ -147,12 +147,12 @@ public class BookingRestService {
         } catch (CustomerNotFoundException e) {
             Map<String, String> responseObj = new HashMap<>();
             responseObj.put("customerId", e.getMessage());
-            throw new RestServiceException("Bad Request: Customer not found", responseObj, Response.Status.BAD_REQUEST, e);
+            throw new RestServiceException("Bad Request: Customer not found", responseObj, Response.Status.NOT_FOUND, e);
         }
         catch (HotelNotFoundException e) {
             Map<String, String> responseObj = new HashMap<>();
             responseObj.put("hotelId", e.getMessage());
-            throw new RestServiceException("Bad Request: Hotel not found", responseObj, Response.Status.BAD_REQUEST, e);
+            throw new RestServiceException("Bad Request: Hotel not found", responseObj, Response.Status.NOT_FOUND, e);
         }
         catch (UniqueBookingException e) {
             Map<String, String> responseObj = new HashMap<>();
