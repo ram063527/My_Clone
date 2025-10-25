@@ -1,5 +1,7 @@
 package uk.ac.newcastle.enterprisemiddleware.booking;
 
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.CustomerNotFoundException;
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.HotelNotFoundException;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
@@ -41,19 +43,27 @@ public class BookingService {
     }
 
     List<Booking> findAllBookingsByCustomerId(Long customerId) {
+        Customer customer = customerService.findById(customerId);
+        if (customer == null) {
+            throw new ValidationException("Customer with ID " + customerId + " does not exist.");
+        }
         return bookingRepository.findAllByCustomerId(customerId);
     }
 
     Booking create(Booking booking) throws ConstraintViolationException, ValidationException,Exception {
         // Check if the customer exists
-        Customer customer = customerService.findById(booking.getCustomerId());
-        if (customer == null) {
-            throw new ValidationException("Customer with ID " + booking.getCustomerId() + " does not exist.");
+        if(booking.getCustomerId() != null){
+            Customer customer = customerService.findById(booking.getCustomerId());
+            if (customer == null) {
+                throw new CustomerNotFoundException("Customer with ID " + booking.getCustomerId() + " does not exist.");
+            }
         }
         // Check if the hotel exists
-        Hotel hotel = hotelService.findById(booking.getHotelId());
-        if (hotel == null) {
-            throw new ValidationException("Hotel with ID " + booking.getHotelId() + " does not exist.");
+        if(booking.getHotelId() != null){
+            Hotel hotel = hotelService.findById(booking.getHotelId());
+            if (hotel == null) {
+                throw new HotelNotFoundException("Hotel with ID " + booking.getHotelId() + " does not exist.");
+            }
         }
         // Check if the hotel and date combination is unique
         validator.validateBooking(booking);

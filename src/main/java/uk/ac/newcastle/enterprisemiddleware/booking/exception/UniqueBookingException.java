@@ -1,4 +1,6 @@
-package uk.ac.newcastle.enterprisemiddleware.booking;
+package uk.ac.newcastle.enterprisemiddleware.booking.exception;
+
+import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
 
 import javax.validation.ValidationException;
 
@@ -10,7 +12,7 @@ import javax.validation.ValidationException;
  * @author Paritosh Pundlik Pal
  * @see Booking
  */
-public class UniqueBookingException extends ValidationException {
+public class UniqueBookingException extends BookingValidationException  {
 
     public UniqueBookingException(String message) {
         super(message);

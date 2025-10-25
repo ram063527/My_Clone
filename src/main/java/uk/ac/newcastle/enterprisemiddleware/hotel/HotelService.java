@@ -62,7 +62,7 @@ public class HotelService {
      * @return The Hotel object that has been successfully created
      * @throws ConstraintViolationException If bean validation fails
      */
-    Hotel create(Hotel hotel) throws Exception{
+    public Hotel create(Hotel hotel) throws Exception{
         log.info("HotelService.create() - Creating " + hotel.getName());
         // Validate the given Hotel object
         validator.validateHotel(hotel);

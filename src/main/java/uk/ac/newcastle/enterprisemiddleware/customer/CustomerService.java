@@ -59,7 +59,7 @@ public class CustomerService {
      * @throws javax.validation.ConstraintViolationException, ValidationException, Exception
      */
 
-    Customer create(Customer customer) throws Exception {
+   public Customer create(Customer customer) throws Exception {
        log.info("CustomerService.create() - Creating " + customer.getFirstName() + " " + customer.getLastName());
          // Validate the customer using the bean validator.
         validator.validateCustomer(customer);

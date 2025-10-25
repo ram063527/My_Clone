@@ -7,6 +7,9 @@ import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 import org.jboss.resteasy.reactive.Cache;
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.CustomerNotFoundException;
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.HotelNotFoundException;
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.UniqueBookingException;
 import uk.ac.newcastle.enterprisemiddleware.util.RestServiceException;
 
 import javax.inject.Inject;
@@ -52,6 +55,9 @@ public class BookingRestService {
             @Schema(minimum = "1")
             @PathParam("customerId") Long customerId
     ) {
+        if(customerId == null) {
+            throw new RestServiceException("Customer ID must be provided", Response.Status.BAD_REQUEST);
+        }
         List<Booking> bookings = service.findAllBookingsByCustomerId(customerId);
         log.info("BookingRestService.retrieveBookingsByCustomerId() - Found " + bookings.size
                 () + " bookings for customer ID: " + customerId);
@@ -136,26 +142,22 @@ public class BookingRestService {
             }
             throw new RestServiceException("Bad Request: Validation failed", responseObj, Response.Status.BAD_REQUEST, ce);
 
-        } catch (ValidationException e) {
-            // Handle business rule violations (customer/hotel not found, date conflicts, etc.)
+        } catch (CustomerNotFoundException e) {
             Map<String, String> responseObj = new HashMap<>();
-
-            if (e.getMessage().contains("Customer with ID")) {
-                responseObj.put("customerId", e.getMessage());
-            } else if (e.getMessage().contains("Hotel with ID")) {
-                responseObj.put("hotelId", e.getMessage());
-            } else if (e.getMessage().contains("already exists") || e.getMessage().contains("unique")) {
-                responseObj.put("bookingDate", "A booking already exists for this hotel on the specified date");
-            } else {
-                responseObj.put("general", e.getMessage());
-            }
-
-            Response.Status status = (e instanceof UniqueBookingException || (e.getMessage() != null && e.getMessage().contains("already exists"))) ?
-                    Response.Status.CONFLICT : Response.Status.BAD_REQUEST;
-
-            throw new RestServiceException("Bad Request: Business rule violation", responseObj, status, e);
-
-        } catch (Exception e) {
+            responseObj.put("customerId", e.getMessage());
+            throw new RestServiceException("Bad Request: Customer not found", responseObj, Response.Status.BAD_REQUEST, e);
+        }
+        catch (HotelNotFoundException e) {
+            Map<String, String> responseObj = new HashMap<>();
+            responseObj.put("hotelId", e.getMessage());
+            throw new RestServiceException("Bad Request: Hotel not found", responseObj, Response.Status.BAD_REQUEST, e);
+        }
+        catch (UniqueBookingException e) {
+            Map<String, String> responseObj = new HashMap<>();
+            responseObj.put("booking", e.getMessage());
+            throw new RestServiceException("Conflict: A booking for this customer at this hotel on this date already exists", responseObj, Response.Status.CONFLICT, e);
+        }
+        catch (Exception e) {
             // Handle unexpected exceptions
             throw new RestServiceException(e.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, e);
         }
