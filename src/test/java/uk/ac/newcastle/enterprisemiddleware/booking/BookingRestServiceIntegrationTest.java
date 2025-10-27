@@ -6,7 +6,7 @@ import io.quarkus.test.h2.H2DatabaseTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.*;
-import uk.ac.newcastle.enterprisemiddleware.contact.ContactRestService;
+import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
@@ -36,7 +36,7 @@ class BookingRestServiceIntegrationTest {
     HotelService hotelService;
 
 
-    private static Booking bookingPayload;
+    private static BookingRequestDto bookingPayload;
     private static Hotel testHotel1;
     private static Hotel testHotel2;
     private static Customer testCustomer1;
@@ -112,38 +112,11 @@ class BookingRestServiceIntegrationTest {
         calendar.add(Calendar.YEAR, -4);
         pastDate = calendar.getTime();
 
-//        createdCustomer1Id = createCustomer(testCustomer1);
-//        createdCustomer2Id = createCustomer(testCustomer2);
-//
-//        createdHotel1Id = createHotel(testHotel1);
-//        createdHotel2Id = createHotel(testHotel2);
-
         // Create Booking Payload --
-        bookingPayload = new Booking();
+        bookingPayload = new BookingRequestDto();
 
     }
-//    private static Long createCustomer(Customer customer) {
-//        Response response = given()
-//                .contentType(ContentType.JSON)
-//                .body(customer)
-//                .when()
-//                .post("/customers")
-//                .then()
-//                .statusCode(201)
-//                .extract().response();
-//        return response.jsonPath().getLong("id");
-//    }
-//    private static Long createHotel(Hotel hotel) {
-//        Response response = given()
-//                .contentType(ContentType.JSON)
-//                .body(hotel)
-//                .when()
-//                .post("/hotels")
-//                .then()
-//                .statusCode(201)
-//                .extract().response();
-//        return response.jsonPath().getLong("id");
-//    }
+
 
     @Test
     @Order(0)
@@ -190,8 +163,8 @@ class BookingRestServiceIntegrationTest {
                 .then()
                 .statusCode(201)
                 .body("id", notNullValue())
-                .body("customerId", equalTo(createdCustomer1Id.intValue()))
-                .body("hotelId", equalTo(createdHotel1Id.intValue()))
+                .body("customer.id", equalTo(createdCustomer1Id.intValue()))
+                .body("hotel.id", equalTo(createdHotel1Id.intValue()))
                 .body("bookingDate", notNullValue())
                 .extract().response();
 
@@ -215,8 +188,8 @@ class BookingRestServiceIntegrationTest {
                 .then()
                 .statusCode(201)
                 .body("id", notNullValue())
-                .body("customerId", equalTo(createdCustomer1Id.intValue()))
-                .body("hotelId", equalTo(createdHotel2Id.intValue()))
+                .body("customer.id", equalTo(createdCustomer1Id.intValue()))
+                .body("hotel.id", equalTo(createdHotel2Id.intValue()))
                 .body("bookingDate", notNullValue())
                 .extract().response();
         bookingId2 = response.jsonPath().getLong("id");
@@ -350,7 +323,7 @@ class BookingRestServiceIntegrationTest {
                 .post()
                 .then()
                 .statusCode(400)
-                .body("error", containsStringIgnoringCase("Booking object must be provided"));
+                .body("error", containsStringIgnoringCase("BookingCreateRequest object must be provided"));
 
     }
 
@@ -489,8 +462,8 @@ class BookingRestServiceIntegrationTest {
                 .then()
                 .statusCode(200)
                 .body("id", equalTo(bookingId1.intValue()))
-                .body("customerId", equalTo(createdCustomer1Id.intValue()))
-                .body("hotelId", equalTo(createdHotel1Id.intValue()))
+                .body("customer.id", equalTo(createdCustomer1Id.intValue()))
+                .body("hotel.id", equalTo(createdHotel1Id.intValue()))
                 .body("bookingDate", notNullValue());
 
     }

@@ -69,6 +69,8 @@ public class BookingService {
      * @throws Exception For any other exceptions that may occur during creation
      */
     Booking createFromRequest(BookingRequestDto bookingRequestDto) throws ConstraintViolationException, ValidationException, Exception {
+        // Validate the DTO
+        validator.validateBookingRequest(bookingRequestDto);
 
         // Find the customer
         Customer customer = customerService.findById(bookingRequestDto.getCustomerId());

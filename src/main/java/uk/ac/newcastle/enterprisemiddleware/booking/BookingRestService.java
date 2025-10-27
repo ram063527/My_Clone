@@ -116,7 +116,7 @@ public class BookingRestService {
             BookingRequestDto bookingRequest
     ) {
         if (bookingRequest == null) {
-            throw new RestServiceException("Bad Request: Booking object must be provided", Response.Status.BAD_REQUEST);
+            throw new RestServiceException("Bad Request: BookingCreateRequest object must be provided", Response.Status.BAD_REQUEST);
         }
 
         Response.ResponseBuilder builder;
