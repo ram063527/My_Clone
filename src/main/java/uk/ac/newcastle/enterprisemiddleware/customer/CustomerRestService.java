@@ -7,6 +7,7 @@ import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 import org.jboss.resteasy.reactive.Cache;
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.CustomerNotFoundException;
 import uk.ac.newcastle.enterprisemiddleware.contact.UniqueEmailException;
 import uk.ac.newcastle.enterprisemiddleware.util.RestServiceException;
 import javax.persistence.NoResultException;
@@ -45,8 +46,6 @@ public class CustomerRestService {
         List<Customer> customers = service.findAllOrderedByName();
         return Response.ok(customers).build();
     }
-
-
 
 
     @GET
@@ -148,5 +147,38 @@ public class CustomerRestService {
         }
        log.info("createCusotomer() - Created Customer " + customer.getFirstName() + " " + customer.getLastName());
          return builder.build();
+    }
+
+
+    @DELETE
+    @Path("/{id:[0-9]+}")
+    @Operation(
+            summary = "Delete a Customer by id",
+            description = "Deletes the Customer object with the provided id from the database. This will also delete all associated bookings."
+    )
+    @APIResponses(value = {
+            @APIResponse(responseCode = "200", description = "Customer deleted successfully"),
+            @APIResponse(responseCode = "404", description = "Customer with id not found"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
+    })
+    @Transactional
+    public Response deleteCustomerById(
+            @Parameter(description = "Id of the Customer to be deleted", required = true)
+            @Schema(minimum = "1")
+            @PathParam("id") Long id
+    ) {
+        Response.ResponseBuilder builder;
+        try {
+            service.delete(id);
+            builder = Response.status(Response.Status.NO_CONTENT);
+        }
+        catch (CustomerNotFoundException e){
+            throw new RestServiceException("Customer with id " + id + " not found!", Response.Status.NOT_FOUND, e);
+        }
+        catch (Exception e){
+            throw new RestServiceException(e.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, e);
+        }
+        log.info("deleteCustomerById() - Deleted Customer with id " + id);
+        return builder.build();
     }
 }

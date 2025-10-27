@@ -1,5 +1,7 @@
 package uk.ac.newcastle.enterprisemiddleware.hotel;
 
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.HotelNotFoundException;
+
 import javax.enterprise.context.Dependent;
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -69,5 +71,16 @@ public class HotelService {
 
         // Create the Hotel object in the database
         return crud.create(hotel);
+    }
+
+    Hotel delete(Long id) throws Exception{
+        log.info("HotelService.delete() - Deleting " + id);
+        Hotel hotel = crud.findById(id);
+        if (hotel == null){
+            throw new HotelNotFoundException("Hotel with ID: " + id + " not found");
+        }
+        Hotel deletedHotel = crud.delete(hotel);
+        log.info("HotelService.delete() - Deleted " + hotel.getName() +" and all its associated booking records");
+        return  deletedHotel;
     }
 }

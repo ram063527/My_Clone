@@ -1,8 +1,5 @@
 package uk.ac.newcastle.enterprisemiddleware.booking;
 
-import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRepository;
-import uk.ac.newcastle.enterprisemiddleware.hotel.HotelRepository;
-
 import javax.enterprise.context.RequestScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -33,10 +30,6 @@ public class BookingRepository {
 
     @Inject
     EntityManager em;
-
-
-
-
 
     /**
      * <p>Returns a List of all persisted {@link Booking} objects.</p>

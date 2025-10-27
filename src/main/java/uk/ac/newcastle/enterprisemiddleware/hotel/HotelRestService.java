@@ -7,6 +7,7 @@ import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 import org.jboss.resteasy.reactive.Cache;
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.HotelNotFoundException;
 import uk.ac.newcastle.enterprisemiddleware.util.RestServiceException;
 
 import javax.inject.Inject;
@@ -140,5 +141,38 @@ public class HotelRestService {
         return builder.build();
 
     }
+
+    @DELETE
+    @Path("/{id:[0-9]+}")
+    @Operation(
+            summary = "Delete a Hotel by id",
+            description = "Deletes a Hotel object with the provided id from the database."
+    )
+    @APIResponses(value = {
+            @APIResponse(responseCode = "204", description = "Hotel deleted successfully"),
+            @APIResponse(responseCode = "404", description = "Hotel with id not found"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
+    })
+    @Transactional
+    public Response deleteHotelById(
+            @Parameter(description = "Id of the Hotel to be deleted", required = true)
+            @Schema(minimum = "1")
+            @PathParam("id") Long id
+    ) {
+        Response.ResponseBuilder builder;
+        try {
+            service.delete(id);
+            builder = Response.status(Response.Status.NO_CONTENT);
+        }
+        catch (HotelNotFoundException ex){
+            throw new RestServiceException(ex.getMessage(), Response.Status.NOT_FOUND, ex);
+        }
+        catch (Exception ex) {
+            throw new RestServiceException(ex.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, ex);
+        }
+        log.info("HotelRestService.deleteHotelById() - Deleted Hotel with id " + id);
+        return builder.build();
+    }
+
 
 }

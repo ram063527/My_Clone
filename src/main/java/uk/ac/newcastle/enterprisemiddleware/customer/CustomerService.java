@@ -1,9 +1,12 @@
 package uk.ac.newcastle.enterprisemiddleware.customer;
 
 
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.CustomerNotFoundException;
+
 import javax.enterprise.context.Dependent;
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.validation.ValidationException;
 import java.util.List;
 import java.util.logging.Logger;
 @Dependent // Instantiated per injection point - Will behave like the one who is injecting it.
@@ -65,5 +68,20 @@ public class CustomerService {
         validator.validateCustomer(customer);
         // Write the customer to the database.
         return crud.create(customer);
-    }
+   }
+
+
+   public Customer delete(Long id) throws Exception {
+         log.info("CustomerService.delete() - Deleting Customer with ID: " + id);
+            Customer customer = crud.findById(id);
+            if(customer == null){
+                throw new CustomerNotFoundException("Customer with ID: " + id + " not found");
+            }
+            Customer deletedCustomer = crud.delete(customer);
+            log.info("CustomerService.delete() - Deleted Customer with ID: " + id + " and all its associate bookings" );
+            return deletedCustomer;
+
+   }
+
+
 }

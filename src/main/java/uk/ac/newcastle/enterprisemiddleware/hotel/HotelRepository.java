@@ -83,4 +83,16 @@ public class HotelRepository {
         return hotel;
     }
 
+
+    Hotel delete(Hotel hotel){
+        log.info("HotelRepository: deleteHotel() - Deleting "+hotel.getName());
+        if(hotel.getId()!=null){;
+            em.remove(em.merge(hotel));
+        }
+        else{
+            log.info("HotelRepository: deleteHotel() - No ID was found so can't Delete.");
+        }
+        return hotel;
+    }
+
 }

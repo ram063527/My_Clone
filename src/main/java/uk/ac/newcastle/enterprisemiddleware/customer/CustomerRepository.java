@@ -84,4 +84,18 @@ public class CustomerRepository {
         return customer;
     }
 
+    Customer delete(Customer customer) {
+        log.info("CustomerRepository.delete() - Deleting " + customer.getId());
+        if(customer.getId()!= null){
+            em.remove(em.merge(customer));
+        }
+        else {
+            log.info("CustomerRepository.delete() - No ID was found so can't Delete.");
+
+        }
+        return customer;
+
+    }
+
+
 }

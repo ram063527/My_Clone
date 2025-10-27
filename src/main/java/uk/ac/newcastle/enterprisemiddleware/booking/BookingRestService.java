@@ -7,6 +7,7 @@ import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
 import org.jboss.resteasy.reactive.Cache;
+import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.booking.exception.CustomerNotFoundException;
 import uk.ac.newcastle.enterprisemiddleware.booking.exception.HotelNotFoundException;
 import uk.ac.newcastle.enterprisemiddleware.booking.exception.UniqueBookingException;
@@ -97,14 +98,6 @@ public class BookingRestService {
         return Response.ok(booking).build();
     }
 
-    /**
-     * <p>Creates a new Booking from the values provided. Performs validation and will return a JAX-RS response with
-     * either 201 (Resource created) or with a map of fields, and related errors.</p>
-     *
-     * @param booking The Booking object, constructed automatically from JSON input, to be <i>created</i> via
-     * {@link BookingService#create(Booking)}
-     * @return A Response indicating the outcome of the create operation
-     */
     @POST
     @Operation(
             summary = "Add a new Booking to the database",
@@ -113,27 +106,26 @@ public class BookingRestService {
     @APIResponses(value = {
             @APIResponse(responseCode = "201", description = "Booking created successfully"),
             @APIResponse(responseCode = "400", description = "Invalid Booking object supplied in request body or validation failed"),
+            @APIResponse(responseCode = "404", description = "Customer or Hotel not found"),
             @APIResponse(responseCode = "409", description = "Booking conflicts with existing booking (hotel-date combination already exists)"),
             @APIResponse(responseCode = "500", description = "An unexpected error occurred")
     })
     @Transactional
     public Response createBooking(
             @RequestBody(description = "JSON representation of Booking object to be added to the database", required = true)
-            Booking booking
+            BookingRequestDto bookingRequest
     ) {
-        if (booking == null) {
+        if (bookingRequest == null) {
             throw new RestServiceException("Bad Request: Booking object must be provided", Response.Status.BAD_REQUEST);
         }
 
         Response.ResponseBuilder builder;
-
+        Booking createdBooking;
         try {
-            // Clear the ID if accidentally set
-            booking.setId(null);
+            // convert DTO to entity and create booking
+            createdBooking = service.createFromRequest(bookingRequest);
 
-            // Create the booking
-            service.create(booking);
-            builder = Response.status(Response.Status.CREATED).entity(booking);
+            builder = Response.status(Response.Status.CREATED).entity(createdBooking);
 
         } catch (ConstraintViolationException ce) {
             // Handle bean validation issues
@@ -164,8 +156,8 @@ public class BookingRestService {
             throw new RestServiceException(e.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, e);
         }
 
-        log.info("BookingRestService.createBooking() - Created booking with ID: " + booking.getId() +
-                " for customer: " + booking.getCustomer().getId() + " and hotel: " + booking.getHotel().getId());
+        log.info("BookingRestService.createBooking() - Created booking with ID: " + createdBooking.getId() +
+                " for customer: " + createdBooking.getCustomer().getId() + " and hotel: " + createdBooking.getHotel().getId());
         return builder.build();
     }
 

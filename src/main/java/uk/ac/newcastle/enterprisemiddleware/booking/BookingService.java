@@ -1,5 +1,6 @@
 package uk.ac.newcastle.enterprisemiddleware.booking;
 
+import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.booking.exception.CustomerNotFoundException;
 import uk.ac.newcastle.enterprisemiddleware.booking.exception.HotelNotFoundException;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
@@ -58,30 +59,40 @@ public class BookingService {
         return bookingRepository.findAllByCustomerId(customerId);
     }
 
-    Booking create(Booking booking) throws ConstraintViolationException, ValidationException,Exception {
-        // Check if the customer exists
-        if(booking.getCustomer() != null){
-            Customer customer = customerService.findById(booking.getCustomer().getId());
-            if (customer == null) {
-                throw new CustomerNotFoundException("Customer with ID " + booking.getCustomer().getId() + " does not exist.");
-            }
-        }
-        // Check if the hotel exists
-        if(booking.getHotel() != null){
-            Hotel hotel = hotelService.findById(booking.getHotel().getId());
-            if (hotel == null) {
-                throw new HotelNotFoundException("Hotel with ID " + booking.getHotel().getId() + " does not exist.");
-            }
-        }
-        // Check if the hotel and date combination is unique
-        validator.validateBooking(booking);
+    /**
+     * Create a new Booking from the BookingRequestDto
+     *
+     * @param bookingRequestDto The DTO containing the booking details
+     * @return The created Booking entity
+     * @throws ConstraintViolationException If Bean Validation errors exist
+     * @throws ValidationException If related entities are not found or other validation errors occur
+     * @throws Exception For any other exceptions that may occur during creation
+     */
+    Booking createFromRequest(BookingRequestDto bookingRequestDto) throws ConstraintViolationException, ValidationException, Exception {
 
-        // Create the booking
+        // Find the customer
+        Customer customer = customerService.findById(bookingRequestDto.getCustomerId());
+        if (customer == null) {
+            throw new CustomerNotFoundException("Customer with ID " + bookingRequestDto.getCustomerId() + " does not exist.");
+        }
+        // Find the hotel
+        Hotel hotel = hotelService.findById(bookingRequestDto.getHotelId());
+        if (hotel == null) {
+            throw new HotelNotFoundException("Hotel with ID " + bookingRequestDto.getHotelId() + " does not exist.");
+        }
+        // Create the booking entity
+        Booking booking = new Booking();
+        booking.setCustomer(customer);
+        booking.setHotel(hotel);
+        booking.setBookingDate(bookingRequestDto.getBookingDate());
+
+        // Validate and create the booking
+        validator.validateBooking(booking);
         Booking createdBooking = bookingRepository.create(booking);
 
-        log.info("BookingService.create() - Created booking with ID: " + createdBooking.getId());
-        return createdBooking;
+        log.info("BookingService.createFromRequest() - Created booking with ID: " + createdBooking.getId());
 
+        return createdBooking;
     }
 
     Booking delete(Long id) throws Exception {
@@ -94,6 +105,5 @@ public class BookingService {
         log.info("BookingService.delete() - Successfully deleted booking with ID: " + id);
         return deletedBooking;
     }
-
 
 }
