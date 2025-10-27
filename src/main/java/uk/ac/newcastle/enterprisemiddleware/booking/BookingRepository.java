@@ -1,5 +1,8 @@
 package uk.ac.newcastle.enterprisemiddleware.booking;
 
+import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRepository;
+import uk.ac.newcastle.enterprisemiddleware.hotel.HotelRepository;
+
 import javax.enterprise.context.RequestScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -31,6 +34,10 @@ public class BookingRepository {
     @Inject
     EntityManager em;
 
+
+
+
+
     /**
      * <p>Returns a List of all persisted {@link Booking} objects.</p>
      * @param id the id of the booking
@@ -60,7 +67,7 @@ public class BookingRepository {
      */
 
     List<Booking> findByHotelIdAndDate(Long hotelId, Date bookingDate){
-        TypedQuery<Booking> query = em.createQuery("SELECT b FROM Booking b WHERE b.hotelId = :hotelId AND b.bookingDate = :bookingDate", Booking.class)
+        TypedQuery<Booking> query = em.createQuery("SELECT b FROM Booking b WHERE b.hotel.id = :hotelId AND b.bookingDate = :bookingDate", Booking.class)
                 .setParameter("hotelId", hotelId)
                 .setParameter("bookingDate", bookingDate);
         return query.getResultList();
@@ -80,7 +87,7 @@ public class BookingRepository {
      */
 
     Booking create(Booking booking) throws Exception {
-        log.info("BookingRepository.create() - Creating " + booking.getId() + ": for Customer " + booking.getCustomerId() + " at Hotel " + booking.getHotelId() + " on " + booking.getBookingDate());
+        log.info("BookingRepository.create() - Creating " + booking.getId() + ": for Customer " + booking.getCustomer().getId() + " at Hotel " + booking.getHotel().getId() + " on " + booking.getBookingDate());
         em.persist(booking);
         return booking;
     }
@@ -94,7 +101,7 @@ public class BookingRepository {
      */
 
     Booking delete(Booking booking) throws Exception {
-        log.info("BookingRepository.delete() - Deleting " + booking.getId() + ": for Customer " + booking.getCustomerId() + " at Hotel " + booking.getHotelId() + " on " + booking.getBookingDate());
+        log.info("BookingRepository.delete() - Deleting " + booking.getId() + ": for Customer " + booking.getCustomer().getId() + " at Hotel " + booking.getHotel().getId() + " on " + booking.getBookingDate());
         if(booking.getId() != null) {
             em.remove(em.merge(booking));
         }

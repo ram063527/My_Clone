@@ -3,9 +3,11 @@ package uk.ac.newcastle.enterprisemiddleware.booking;
 import uk.ac.newcastle.enterprisemiddleware.booking.exception.CustomerNotFoundException;
 import uk.ac.newcastle.enterprisemiddleware.booking.exception.HotelNotFoundException;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
+import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRepository;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
 
+import uk.ac.newcastle.enterprisemiddleware.hotel.HotelRepository;
 import uk.ac.newcastle.enterprisemiddleware.hotel.HotelService;
 
 import javax.enterprise.context.Dependent;
@@ -32,6 +34,12 @@ public class BookingService {
     BookingRepository bookingRepository;
 
     @Inject
+    CustomerRepository customerRepository;
+
+    @Inject
+    HotelRepository hotelRepository;
+
+    @Inject
     CustomerService customerService;
 
     @Inject
@@ -52,17 +60,17 @@ public class BookingService {
 
     Booking create(Booking booking) throws ConstraintViolationException, ValidationException,Exception {
         // Check if the customer exists
-        if(booking.getCustomerId() != null){
-            Customer customer = customerService.findById(booking.getCustomerId());
+        if(booking.getCustomer() != null){
+            Customer customer = customerService.findById(booking.getCustomer().getId());
             if (customer == null) {
-                throw new CustomerNotFoundException("Customer with ID " + booking.getCustomerId() + " does not exist.");
+                throw new CustomerNotFoundException("Customer with ID " + booking.getCustomer().getId() + " does not exist.");
             }
         }
         // Check if the hotel exists
-        if(booking.getHotelId() != null){
-            Hotel hotel = hotelService.findById(booking.getHotelId());
+        if(booking.getHotel() != null){
+            Hotel hotel = hotelService.findById(booking.getHotel().getId());
             if (hotel == null) {
-                throw new HotelNotFoundException("Hotel with ID " + booking.getHotelId() + " does not exist.");
+                throw new HotelNotFoundException("Hotel with ID " + booking.getHotel().getId() + " does not exist.");
             }
         }
         // Check if the hotel and date combination is unique

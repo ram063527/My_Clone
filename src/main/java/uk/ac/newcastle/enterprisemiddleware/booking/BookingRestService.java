@@ -165,7 +165,7 @@ public class BookingRestService {
         }
 
         log.info("BookingRestService.createBooking() - Created booking with ID: " + booking.getId() +
-                " for customer: " + booking.getCustomerId() + " and hotel: " + booking.getHotelId());
+                " for customer: " + booking.getCustomer().getId() + " and hotel: " + booking.getHotel().getId());
         return builder.build();
     }
 

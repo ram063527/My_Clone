@@ -1,11 +1,19 @@
 package uk.ac.newcastle.enterprisemiddleware.customer;
 
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
+import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
+
 import javax.persistence.*;
 import javax.validation.constraints.*;
 import javax.xml.bind.annotation.XmlRootElement;
+
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Entity
 @NamedQueries({
@@ -46,6 +54,42 @@ public class Customer implements Serializable {
     @Column(name = "phone_number")
     private String phoneNumber;
 
+
+    // This is the non-owning side of the relationship or the inverse side
+    // Also this is the parent in the parent-child relationship
+    // And thus is the controlling side for the cascade operations
+
+
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @OrderBy("bookingDate ASC")
+    @JsonIgnore // To prevent serialization issues
+    private List<Booking> bookings = new ArrayList<>();
+    /*
+       CascascadeType.ALL: Any operation (persist, merge, remove, refresh, detach) performed on the Customer entity will be cascaded to its associated Booking entities.
+       OrphanRemoval = true: If a Booking entity is removed from the bookings set of a Customer entity, it will be automatically deleted from the database.
+       fetch = FetchType.LAZY: The associated Booking entities will be loaded on-demand when accessed, rather than being loaded immediately with the Customer entity.
+       JsonIgnore: This annotation is used to prevent serialization issues, especially in scenarios where Customer entities are converted to JSON format (e.g., in RESTful APIs). It helps avoid infinite recursion problems that can occur due to bidirectional relationships between Customer and Booking entities.
+     */
+
+    // Helper methods to manage bidirectional relationship
+
+    public void addBooking(Booking booking) {
+        bookings.add(booking);
+        booking.setCustomer(this);
+    }
+
+    public void removeBooking(Booking booking) {
+        bookings.remove(booking);
+        booking.setCustomer(null);
+    }
+
+    public List<Booking> getBookings() {
+        return bookings;
+    }
+
+    public void setBookings(List<Booking> bookings) {
+        this.bookings = bookings;
+    }
 
     public Long getId() {
         return id;

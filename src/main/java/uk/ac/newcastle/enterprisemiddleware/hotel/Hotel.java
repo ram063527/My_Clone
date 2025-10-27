@@ -1,5 +1,7 @@
 package uk.ac.newcastle.enterprisemiddleware.hotel;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 
 import javax.persistence.*;
@@ -7,11 +9,15 @@ import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 import javax.xml.bind.annotation.XmlRootElement;
+
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
+
 /**
- * <p>This is a the Domain object. The Hotel class represents how hotel resources are represented in the application
+ * <p>This is the Domain object. The Hotel class represents how hotel resources are represented in the application
  * database.</p>
  *
  * <p>The class also specifies how a hotels are retrieved from the database (with @NamedQueries), and acceptable values
@@ -52,6 +58,39 @@ public class Hotel implements Serializable {
     @Column(name = "postcode")
     private String postcode;
 
+    // This is the non-owning side of the relationship or the inverse side
+    // Also this is the parent in the parent-child relationship
+    // And thus is the controlling side for the cascade operations
+
+    @OneToMany(mappedBy = "hotel", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    @JsonIgnore // To prevent serialization issues
+    @OrderBy("bookingDate ASC")
+    private List<Booking> bookings = new ArrayList<>();
+
+    /* CascadeType.ALL: Any operation (persist, merge, remove, refresh, detach) performed on the Hotel entity will be cascaded to its associated Booking entities.
+       orphanRemoval = true: If a Booking entity is removed from the bookings set, it will also be removed from the database.
+       fetch = FetchType.LAZY: The bookings associated with a Hotel will be loaded on-demand, not automatically when the Hotel is retrieved.
+       jsonIgnore: This annotation prevents the bookings field from being included in JSON serialization, which helps avoid potential infinite recursion issues when serializing Hotel objects that reference Booking objects, which in turn reference Hotel objects.
+    */
+
+    // Helper Methods for managing bidirectional relationship
+    public void addBooking(Booking booking) {
+        bookings.add(booking);
+        booking.setHotel(this);
+    }
+
+    public void removeBooking(Booking booking) {
+        bookings.remove(booking);
+        booking.setHotel(null);
+    }
+
+    public List<Booking> getBookings() {
+        return bookings;
+    }
+
+    public void setBookings(List<Booking> bookings) {
+        this.bookings = bookings;
+    }
 
     public Long getId() {
         return id;

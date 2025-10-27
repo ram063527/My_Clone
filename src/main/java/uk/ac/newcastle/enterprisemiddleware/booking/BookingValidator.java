@@ -41,7 +41,7 @@ public class BookingValidator {
         }
 
         // Unique HotelId and BookingDate combination
-        if((bookingDateAlreadyExists(booking.getHotelId(), booking.getBookingDate(), booking.getId()))) {
+        if((bookingDateAlreadyExists(booking.getHotel().getId(), booking.getBookingDate(), booking.getId()))) {
             throw new UniqueBookingException("Unique Booking Violation: A booking for the given hotel on the specified date already exists.");
         }
 
