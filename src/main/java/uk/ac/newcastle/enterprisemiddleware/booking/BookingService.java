@@ -47,17 +47,19 @@ public class BookingService {
     HotelService hotelService;
 
 
-    Booking findBookingById(Long id) {
+     Booking findBookingById(Long id) {
         return bookingRepository.findById(id);
     }
 
-    List<Booking> findAllBookingsByCustomerId(Long customerId) {
+     List<Booking> findAllBookingsByCustomerId(Long customerId) {
         Customer customer = customerService.findById(customerId);
         if (customer == null) {
             throw new ValidationException("Customer with ID " + customerId + " does not exist.");
         }
         return bookingRepository.findAllByCustomerId(customerId);
     }
+
+
 
     /**
      * Create a new Booking from the BookingRequestDto
@@ -68,7 +70,7 @@ public class BookingService {
      * @throws ValidationException If related entities are not found or other validation errors occur
      * @throws Exception For any other exceptions that may occur during creation
      */
-    Booking createFromRequest(BookingRequestDto bookingRequestDto) throws ConstraintViolationException, ValidationException, Exception {
+    public Booking createFromRequest(BookingRequestDto bookingRequestDto) throws ConstraintViolationException, ValidationException, Exception {
         // Validate the DTO
         validator.validateBookingRequest(bookingRequestDto);
 
