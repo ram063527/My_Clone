@@ -412,12 +412,19 @@ class BookingRestServiceIntegrationTest {
     @Order(14)
     @DisplayName("GET /bookings/customer/{customerId} - Retrieve Bookings by Customer ID")
     void testGetBookingsByCustomerId() {
-        given()
+        Response response = given()
                 .when()
                 .get("/customer/{customerId}", createdCustomer1Id)
                 .then()
                 .statusCode(200)
-                .body("size()", equalTo(3)); // Customer 1 has 3 bookings
+                .body("size()", equalTo(3))// Customer 1 has 3 bookings
+                .body("[0].id", notNullValue())
+                .body("[0].customer.id", equalTo(createdCustomer1Id.intValue()))
+                .body("[0].hotel.id",equalTo(createdHotel1Id.intValue()))
+                .extract().response();
+        Booking [] bookings = response.as(Booking[].class);
+        assertEquals(3, bookings.length, "Expected 3 bookings for Customer ID " + createdCustomer1Id);
+
     }
 
     @Test

@@ -27,7 +27,7 @@ public class CustomerService {
      * <p>Returns a list of all persisted {@link Customer} objects, sorted alphabetically by last name</p>
      * @return List of Customer objects
      */
-    List<Customer> findAllOrderedByName(){
+    public List<Customer> findAllOrderedByName(){
         return crud.findAllOrderedByName();
     }
 
