@@ -8,6 +8,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
 import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
+import uk.ac.newcastle.enterprisemiddleware.booking.BookingRepository;
 import uk.ac.newcastle.enterprisemiddleware.booking.BookingService;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
@@ -35,6 +36,9 @@ class GuestBookingRestServiceIntegrationTest {
 
     @Inject
     GuestBookingRestService guestBookingRestService;
+
+    @Inject
+    BookingRepository bookingRepository;
 
     @Inject
     EntityManager em;
@@ -212,6 +216,8 @@ class GuestBookingRestServiceIntegrationTest {
 
         // 2. Will have to think of a way to verify Booking non-existence without ID
 
+        List<Booking> foundBookings = bookingRepository.findByHotelIdAndDate(createdHotelId, pastDate);
+        assertEquals(0, foundBookings.size(), "Booking should NOT have been created due to transaction rollback.");
 
 
     }
@@ -257,6 +263,10 @@ class GuestBookingRestServiceIntegrationTest {
         for(Customer c : customers){
             assertNotEquals(inValidCustomerTemplate.getEmail(), c.getEmail());
         }
+        // Verify booking not created
+        List<Booking> foundBookings = bookingRepository.findByHotelIdAndDate(createdHotelId, futureDate);
+        // There should be only one booking from previous valid test
+        assertEquals(1, foundBookings.size(), "Booking should NOT have been created due to transaction rollback.");
     }
 
 
@@ -340,6 +350,11 @@ class GuestBookingRestServiceIntegrationTest {
         for (Customer c : customers) {
             assertNotEquals(validCustomerTemplate.getEmail(), c.getEmail());
         }
+        // Booking should not be created
+        List<Booking> foundBookings = bookingRepository.findByHotelIdAndDate(createdHotelId
+                , futureDate);;
+        // There should be only one booking from previous valid test
+        assertEquals(1, foundBookings.size(), "Booking should NOT have been created due to transaction rollback.");
 
 
     }

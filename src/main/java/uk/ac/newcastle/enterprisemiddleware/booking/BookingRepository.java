@@ -59,7 +59,7 @@ public class BookingRepository {
      * @return A List containing matching Bookings (should contain 0 or 1 if constraint holds).
      */
 
-    List<Booking> findByHotelIdAndDate(Long hotelId, Date bookingDate){
+    public List<Booking> findByHotelIdAndDate(Long hotelId, Date bookingDate){
         TypedQuery<Booking> query = em.createQuery("SELECT b FROM Booking b WHERE b.hotel.id = :hotelId AND b.bookingDate = :bookingDate", Booking.class)
                 .setParameter("hotelId", hotelId)
                 .setParameter("bookingDate", bookingDate);
