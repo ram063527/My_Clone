@@ -66,7 +66,7 @@ public class TravelAgentBookingService {
         // 1. Validate Customer exists (local)
         Customer localCustomer = customerService.findById(dto.getLocalCustomerId());
         if (localCustomer == null) {
-            throw new RestServiceException("LOCAL Customer with id " + dto.getLocalCustomerId() + " does not exist.");
+            throw new RestServiceException("LOCAL Customer with id " + dto.getLocalCustomerId() + " does not exist.", Response.Status.BAD_REQUEST);
         }
         // 2. Validate Customer exists (taxi)
         RemoteCustomerResponseDto taxiAgent;
@@ -156,7 +156,7 @@ public class TravelAgentBookingService {
         }
 
     }
-
+    @Transactional
     public void delete(Long id){
         // find the local aggregate booking
         TravelAgentBooking aggregate = aggregateRepository.findById(id);

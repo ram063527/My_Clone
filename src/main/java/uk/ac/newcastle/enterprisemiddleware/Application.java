@@ -8,8 +8,6 @@ import java.sql.SQLException;
 
 @QuarkusMain
 public class Application {
-
-    private static Server server;
     public static void main(String[] args) {
         // Start the Quarkus app
         Quarkus.run(args);

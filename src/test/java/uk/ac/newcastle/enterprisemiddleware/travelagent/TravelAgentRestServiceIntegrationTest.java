@@ -21,21 +21,19 @@ import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
 import uk.ac.newcastle.enterprisemiddleware.hotel.HotelRepository;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.client.FlightClient;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.client.TaxiClient;
-import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteBookingResponseDto;
-import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteCustomerResponseDto;
-import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.TravelAgentBookingRequestDto;
+import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.*;
 
 import javax.enterprise.context.control.ActivateRequestContext;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import javax.transaction.Transactional;
 import javax.ws.rs.Produces;
+import javax.ws.rs.WebApplicationException;
 import java.util.Calendar;
 import java.util.Date;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
@@ -48,7 +46,7 @@ import static org.mockito.Mockito.*;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS) // So we can use @BeforeAll non-static method
 @QuarkusTestResource(H2DatabaseTestResource.class)
 class TravelAgentRestServiceIntegrationTest {
-    /*
+
     // Mock the external clients
     @InjectMock
     @RestClient
@@ -79,12 +77,11 @@ class TravelAgentRestServiceIntegrationTest {
     // setup
     private static Customer localCustomer;
     private static Hotel localHotel, remoteTaxiSim, remoteFlightSim;
-    private static TravelAgentBookingRequestDto validRequest;
     private static Date futureDate;
 
     // Store created IDs
-    private static Long createdAggregateId;
-    private static Long createLocalHotelBookingId;
+    private static Long localCustomerId;
+    private static Long localHotelId, remoteTaxiSimId, remoteFlightSimId;
 
     // Remote IDs returned by mocks
     private static final Long MOCK_TAXI_BOOKING_ID = 201L;
@@ -109,43 +106,44 @@ class TravelAgentRestServiceIntegrationTest {
         localCustomer.setLastName("Customer");
         localCustomer.setEmail("local@gmail.com");
         localCustomer.setPhoneNumber("09881702990");
-        customerRepository.create(localCustomer);
+        localCustomer = customerRepository.create(localCustomer);
+        localCustomerId = localCustomer.getId();
 
         // 3. Create local hotel
         localHotel = new Hotel();
         localHotel.setName("Local Hotel");
         localHotel.setPostcode("NE17RU");
         localHotel.setPhoneNumber("09834622456");
-        hotelRepository.create(localHotel);
+        localHotel = hotelRepository.create(localHotel);
+        localHotelId = localHotel.getId();
 
         // 4. Create remote taxi sim hotel
         remoteTaxiSim = new Hotel();
         remoteTaxiSim.setName("Remote Taxi");
         remoteTaxiSim.setPostcode("TAX123");
         remoteTaxiSim.setPhoneNumber("01111111111");
-        hotelRepository.create(remoteTaxiSim);
+        remoteTaxiSim = hotelRepository.create(remoteTaxiSim);
+        remoteTaxiSimId = remoteTaxiSim.getId();
 
         // 5. Create remote flight sim hotel
         remoteFlightSim = new Hotel();
         remoteFlightSim.setName("Remote Flight");
         remoteFlightSim.setPostcode("FLI123");
         remoteFlightSim.setPhoneNumber("02222222222");
-        hotelRepository.create(remoteFlightSim);
+        remoteFlightSim = hotelRepository.create(remoteFlightSim);
+        remoteFlightSimId = remoteFlightSim.getId();
+
 
         // 6. Create a future date
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DATE, 10);
         futureDate = cal.getTime();
 
-        // 7. Prepare a valid booking request
-        validRequest = new TravelAgentBookingRequestDto();
-        validRequest.setLocalCustomerId(localCustomer.getId());
-        validRequest.setHotelId(localHotel.getId());
-        validRequest.setHotelDate(futureDate);
-        validRequest.setTaxiId(remoteTaxiSim.getId());
-        validRequest.setTaxiDate(futureDate);
-        validRequest.setFlightId(remoteFlightSim.getId());
-        validRequest.setFlightDate(futureDate);
+        assertNotNull(localCustomerId);
+        assertNotNull(localHotelId);
+        assertNotNull(remoteTaxiSimId);
+        assertNotNull(remoteFlightSimId);
+
 
 
     }
@@ -178,12 +176,12 @@ class TravelAgentRestServiceIntegrationTest {
         // Mock Create booking calls
         RemoteBookingResponseDto taxiBookingDto = new RemoteBookingResponseDto();
         taxiBookingDto.setBookingId(MOCK_TAXI_BOOKING_ID);
-        when(taxiClient.createTaxiBooking(any(BookingRequestDto.class))).thenReturn(taxiBookingDto);
+        when(taxiClient.createTaxiBooking(any(TaxiBookingRequestDto.class))).thenReturn(taxiBookingDto);
 
         // Flight booking
         RemoteBookingResponseDto flightBookingDto = new RemoteBookingResponseDto();
         flightBookingDto.setBookingId(MOCK_FLIGHT_BOOKING_ID);
-        when(flightClient.createFlightBooking(any(BookingRequestDto.class))).thenReturn(flightBookingDto);
+        when(flightClient.createFlightBooking(any(FlightBookingRequestDto.class))).thenReturn(flightBookingDto);
 
         // Mock deleteBooking calls
         doNothing().when(taxiClient).deleteTaxiBooking(any(Long.class));
@@ -192,10 +190,24 @@ class TravelAgentRestServiceIntegrationTest {
 
     }
 
+    // Valid request body
+    private TravelAgentBookingRequestDto crateValidRequest(){
+        TravelAgentBookingRequestDto request = new TravelAgentBookingRequestDto();
+        request.setLocalCustomerId(localCustomerId);
+        request.setHotelId(localHotelId);
+        request.setHotelDate(futureDate);
+        request.setTaxiId(remoteTaxiSimId);
+        request.setTaxiDate(futureDate);
+        request.setFlightId(remoteFlightSimId);
+        request.setFlightDate(futureDate);
+        return request;
+    }
+
     @Test
     @Order(1)
     @DisplayName("Test POST /create Aggregate Booking - Valid")
     void testCreateAggregateBookingValid() {
+        TravelAgentBookingRequestDto validRequest = crateValidRequest();
         Response response = given()
                 .contentType(ContentType.JSON)
                 .body(validRequest)
@@ -211,18 +223,207 @@ class TravelAgentRestServiceIntegrationTest {
                 .extract().response();
 
         // Store created IDs for later tests
-        createdAggregateId = response.jsonPath().getLong("id");
-        createLocalHotelBookingId = response.jsonPath().getLong("hotelBooking.id");
+       Long createdAggregateId = response.jsonPath().getLong("id");
+       Long createLocalHotelBookingId = response.jsonPath().getLong("hotelBooking.id");
 
         // Verify db
         assertEquals(1, aggregateRepository.count());
         assertEquals(1, bookingRepository.count());
         assertNotNull(bookingRepository.findById(createLocalHotelBookingId));
+        assertNotNull(aggregateRepository.findById(createdAggregateId));
 
+        // Verify mock calls were made.
+        verify(taxiClient, times(1)).getCustomerByEmail(agentEmail);
+        verify(flightClient, times(1)).getCustomerByEmail(agentEmail);
+        verify(taxiClient, times(1)).createTaxiBooking(any(TaxiBookingRequestDto.class));
+        verify(flightClient, times(1)).createFlightBooking(any(FlightBookingRequestDto.class));
 
+        // Verify no rollback calls were made
+        verify(taxiClient, times(0)).deleteTaxiBooking(any());
+        verify(flightClient, times(0)).deleteFlightBooking(any());
+    }
+
+    @Test
+    @Order(2)
+    @DisplayName("POST / Test Rollback - Flight Booking Fails")
+    void testCreateAggregateBooking_RollbackFlightFailure(){
+        // 1. Setup mock to throw exception on flight booking
+        when(flightClient.createFlightBooking(any(FlightBookingRequestDto.class)))
+                .thenThrow(new WebApplicationException("Flight service is down",500));
+
+        // 2. Create valid request
+        TravelAgentBookingRequestDto validRequest = crateValidRequest();
+
+        // 3. Call endpoint
+        given()
+                .contentType(ContentType.JSON)
+                .body(validRequest)
+                .when()
+                .post()
+                .then()
+                .statusCode(500); // Expecting server error due to flight booking failure
+
+        // 4. Verify no aggregate booking created
+        assertEquals(0, aggregateRepository.count());
+        assertEquals(0, bookingRepository.count());
+
+        // 5. Verify mock interactions
+        verify(taxiClient, times(1)).getCustomerByEmail(agentEmail);
+        verify(flightClient, times(1)).getCustomerByEmail(agentEmail);
+        verify(taxiClient, times(1)).createTaxiBooking(any(TaxiBookingRequestDto.class));
+        verify(flightClient, times(1)).createFlightBooking(any(FlightBookingRequestDto.class));
+
+        // 6. Verify rollback call made to taxi service
+        verify(taxiClient, times(1)).deleteTaxiBooking(MOCK_TAXI_BOOKING_ID);
+        verify(flightClient, times(0)).deleteFlightBooking(any());
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("POST / Test Rollback - Taxi Booking Fails")
+    void testCreateAggregateBooking_RollbackTaxiFailure(){
+        // 1. Setup mock to throw exception on taxi booking
+        when(taxiClient.createTaxiBooking(any(TaxiBookingRequestDto.class)))
+                .thenThrow(new WebApplicationException("Taxi service is down",500));
+
+        // 2. Create valid request
+        TravelAgentBookingRequestDto validRequest = crateValidRequest();
+
+        // 3. Call endpoint
+        given()
+                .contentType(ContentType.JSON)
+                .body(validRequest)
+                .when()
+                .post()
+                .then()
+                .statusCode(500); // Expecting server error due to taxi booking failure
+
+        // 4. Verify no aggregate booking created
+        assertEquals(0, aggregateRepository.count());
+        assertEquals(0, bookingRepository.count());
+
+        // 5. Verify mock interactions
+        verify(taxiClient, times(1)).getCustomerByEmail(agentEmail);
+        verify(flightClient, times(1)).getCustomerByEmail(agentEmail);
+        verify(taxiClient, times(1)).createTaxiBooking(any(TaxiBookingRequestDto.class));
+        verify(flightClient, times(0)).createFlightBooking(any(FlightBookingRequestDto.class));
+
+        // 6. Verify no rollback calls made since taxi booking failed first
+        verify(taxiClient, times(0)).deleteTaxiBooking(any());
+        verify(flightClient, times(0)).deleteFlightBooking(any());
+    }
+
+    @Test
+    @Order(4)
+    @DisplayName("POST / Test fail on Invalid Local Customer")
+    void testCreateAggregateBooking_InvalidLocalCustomer(){
+        TravelAgentBookingRequestDto invalidRequest = crateValidRequest();
+        invalidRequest.setLocalCustomerId(9999L); // Non-existent customer ID
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(invalidRequest)
+                .when()
+                .post()
+                .then()
+                .statusCode(400)
+                .body("error",containsString("LOCAL Customer with id "+invalidRequest.getLocalCustomerId()+ " does not exist."));
+
+        // Verify no bookings created
+        assertEquals(0, aggregateRepository.count());
+        assertEquals(0, bookingRepository.count());
 
     }
 
-         */
+    @Test
+    @Order(5)
+    @DisplayName("DELETE / Cancel Valid Aggregate Booking")
+    void testDeleteAggregateBookingValid(){
+        TravelAgentBookingRequestDto validRequest = crateValidRequest();
+        Response createResponse = given()
+                .contentType(ContentType.JSON)
+                .body(validRequest)
+                .when()
+                .post()
+                .then()
+                .statusCode(201)
+                .extract().response();
+
+        Long createdAggregateId = createResponse.jsonPath().getLong("id");
+        Long createdHotelBookingId = createResponse.jsonPath().getLong("hotelBooking.id");
+
+        assertEquals(1, aggregateRepository.count());
+        assertEquals(1, bookingRepository.count());
+        reset(taxiClient,flightClient); // Reset mock interactions before delete test
+
+        // Now delete
+        given()
+                .when()
+                .delete("/{id}",createdAggregateId)
+                .then()
+                .statusCode(204);
+
+        // Verify deleted
+        verify(taxiClient, times(1)).deleteTaxiBooking(MOCK_TAXI_BOOKING_ID);
+        verify(flightClient, times(1)).deleteFlightBooking(MOCK_FLIGHT_BOOKING_ID);
+
+        assertEquals(0, aggregateRepository.count());
+        assertEquals(0, bookingRepository.count());
+    }
+
+    @Test
+    @Order(6)
+    @DisplayName("DELETE / Non-Existing Booking")
+    void testDeleteAggregateBooking_NonExisting(){
+        Long nonExistingId = 9999L;
+        given()
+                .when()
+                .delete("/{id}",nonExistingId)
+                .then()
+                .statusCode(404)
+                .body("error",containsString("Cannot delete booking: Travel Agent Booking with ID "+ nonExistingId+ " not found"));
+
+        // Verify no interactions with mocks
+        verifyNoInteractions(taxiClient);
+        verifyNoInteractions(flightClient);
+    }
+    @Test
+    @Order(7)
+    @DisplayName("GET /customers/{customerId} - Retrieve Bookings by Customer ID")
+    void testGetBookingsByCustomerId() {
+        // --- Setup: Create a booking ---
+        TravelAgentBookingRequestDto validRequest = crateValidRequest();
+        given()
+                .contentType(ContentType.JSON)
+                .body(validRequest)
+                .when()
+                .post()
+                .then()
+                .statusCode(201);
+
+        // --- Test: Retrieve the booking ---
+        given()
+                .when()
+                .get("/customers/{customerId}", localCustomerId)
+                .then()
+                .statusCode(200)
+                .body("size()", equalTo(1))
+                .body("[0].customer.id", equalTo(localCustomerId.intValue()))
+                .body("[0].taxiBookingId", equalTo(MOCK_TAXI_BOOKING_ID.intValue()));
+    }
+
+    @Test
+    @Order(8)
+    @DisplayName("GET /customers/{customerId} - Non-Existent Customer")
+    void testGetBookingsByNonExistentCustomerId() {
+        Long nonExistentId = 8888L;
+        given()
+                .when()
+                .get("/customers/{customerId}", nonExistentId)
+                .then()
+                .statusCode(404)
+                .body("error", containsString("not found"));
+    }
+
 
 }
