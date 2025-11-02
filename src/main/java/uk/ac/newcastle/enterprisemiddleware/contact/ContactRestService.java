@@ -95,7 +95,7 @@ public class ContactRestService {
     @Cache
     @Path("/email/{email:.+[%40|@].+}")
     @Operation(
-            summary = "Fetch a Contact by Email - This is an update to check deployment pipeline",
+            summary = "Fetch a Contact by Email",
             description = "Returns a JSON representation of the Contact object with the provided email."
     )
     @APIResponses(value = {
@@ -127,7 +127,7 @@ public class ContactRestService {
     @Cache
     @Path("/{id:[0-9]+}")
     @Operation(
-            summary = "Fetch a Contact by id - RRRRRRRRRRRRRRRRRRRRR AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            summary = "Fetch a Contact by id",
             description = "Returns a JSON representation of the Contact object with the provided id."
     )
     @APIResponses(value = {
