@@ -79,7 +79,7 @@ public class BookingRepository {
      * @throws ConstraintViolationException, ValidationException, Exception
      */
 
-    Booking create(Booking booking) throws Exception {
+    public Booking create(Booking booking) {
         log.info("BookingRepository.create() - Creating " + booking.getId() + ": for Customer " + booking.getCustomer().getId() + " at Hotel " + booking.getHotel().getId() + " on " + booking.getBookingDate());
         em.persist(booking);
         return booking;
@@ -93,7 +93,7 @@ public class BookingRepository {
      * @throws Exception if something goes wrong
      */
 
-    Booking delete(Booking booking) throws Exception {
+    Booking delete(Booking booking) {
         log.info("BookingRepository.delete() - Deleting " + booking.getId() + ": for Customer " + booking.getCustomer().getId() + " at Hotel " + booking.getHotel().getId() + " on " + booking.getBookingDate());
         if(booking.getId() != null) {
             em.remove(em.merge(booking));
@@ -104,6 +104,15 @@ public class BookingRepository {
         }
         return booking;
 
+    }
+
+    /**
+     * <p>Deletes all Booking entities from the database.</p>
+     * <p>This method is intended for testing purposes ONLY.</p>
+     */
+    public void deleteAll() {
+        log.info("BookingRepository.deleteAll() - Deleting all Bookings");
+        em.createQuery("DELETE FROM Booking").executeUpdate();
     }
 
 

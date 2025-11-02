@@ -73,7 +73,7 @@ public class HotelService {
         return crud.create(hotel);
     }
 
-    Hotel delete(Long id) throws Exception{
+    public Hotel delete(Long id) throws Exception{
         log.info("HotelService.delete() - Deleting " + id);
         Hotel hotel = crud.findById(id);
         if (hotel == null){

@@ -99,7 +99,7 @@ public class BookingService {
         return createdBooking;
     }
 
-    Booking delete(Long id) throws Exception {
+    public Booking delete(Long id) throws Exception {
         Booking booking = bookingRepository.findById(id);
 
         if (booking == null) {

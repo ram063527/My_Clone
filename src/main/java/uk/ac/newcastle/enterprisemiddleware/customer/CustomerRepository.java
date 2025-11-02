@@ -61,7 +61,7 @@ public class CustomerRepository {
      * @return The Customer with the specified email
      * @throws NoResultException if no Customer found
      */
-    Customer findByEmail(String email) throws NoResultException {
+    Customer findByEmail(String email) {
         TypedQuery<Customer> query = em.createNamedQuery(Customer.FIND_BY_EMAIL, Customer.class).setParameter("email", email);
         return query.getSingleResult();
     }
@@ -78,7 +78,7 @@ public class CustomerRepository {
      * @return The Customer object that has been persisted
      * @throws ConstraintViolationException, ValidationException, Exception
      */
-    Customer create(Customer customer) throws Exception{
+    public Customer create(Customer customer) {
         log.info("CustomerRepository.createCustomer() - Creating " + customer.getFirstName() + " " + customer.getLastName());
         em.persist(customer);
         return customer;
@@ -95,6 +95,15 @@ public class CustomerRepository {
         }
         return customer;
 
+    }
+
+    /**
+     * <p>Deletes all Customer entities from the database.</p>
+     * <p>This method is intended for testing purposes ONLY.</p>
+     */
+    public void deleteAll() {
+        log.info("CustomerRepository.deleteAll() - Deleting all Customers");
+        em.createQuery("DELETE FROM Customer").executeUpdate();
     }
 
 

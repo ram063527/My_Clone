@@ -1,0 +1,34 @@
+package uk.ac.newcastle.enterprisemiddleware.travelagent.client;
+
+import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
+import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
+import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteBookingResponseDto;
+import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteCustomerResponseDto;
+
+import javax.ws.rs.*;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
+
+@RegisterRestClient(configKey = "taxi-api")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public interface TaxiClient {
+
+    @POST
+    @Path("/bookings")
+    RemoteBookingResponseDto createTaxiBooking(BookingRequestDto bookingRequestDto);
+
+    @DELETE
+    @Path("/bookings/{id}")
+    void deleteTaxiBooking(
+            @PathParam("id") Long id
+    );
+
+    @GET
+    @Path("/customers/email/{email}")
+    RemoteCustomerResponseDto getCustomerByEmail(
+            @PathParam("email") String email
+    );
+
+
+}

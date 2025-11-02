@@ -60,7 +60,7 @@ public class HotelRepository {
      * @return The Hotel with the specified phone number
      * @throws NoResultException if no Hotel is found for the given phone number
      */
-    Hotel findByPhoneNumber(String phoneNumber) throws NoResultException {
+    Hotel findByPhoneNumber(String phoneNumber)  {
         TypedQuery<Hotel> query = em.createNamedQuery(Hotel.FIND_BY_PHONE_NUMBER, Hotel.class).setParameter("phoneNumber", phoneNumber);
         return query.getSingleResult();
     }
@@ -77,7 +77,7 @@ public class HotelRepository {
      * @return The Hotel object that has been persisted
      * @throws ConstraintViolationException, ValidationException, Exception
      */
-    Hotel create(Hotel hotel){
+    public Hotel create(Hotel hotel){
         log.info("HotelRepository: createHotel() - Creating "+hotel.getName());
         em.persist(hotel);
         return hotel;
@@ -93,6 +93,15 @@ public class HotelRepository {
             log.info("HotelRepository: deleteHotel() - No ID was found so can't Delete.");
         }
         return hotel;
+    }
+
+    /**
+     * <p>Deletes all Hotel entities from the database.</p>
+     * <p>This method is intended for testing purposes ONLY.</p>
+     */
+    public void deleteAll() {
+        log.info("HotelRepository.deleteAll() - Deleting all Hotels");
+        em.createQuery("DELETE FROM Hotel").executeUpdate();
     }
 
 }
