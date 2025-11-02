@@ -36,7 +36,7 @@ public class BookingRepository {
      * @param id the id of the booking
      * @return List of Booking objects
      */
-    Booking findById(Long id){
+    public Booking findById(Long id){
         return em.find(Booking.class, id);
     }
 
@@ -116,4 +116,9 @@ public class BookingRepository {
     }
 
 
+    public int count() {
+        log.info("BookingRepository.count() - Counting all Bookings");
+        Long count = em.createQuery("SELECT COUNT(b) FROM Booking b", Long.class).getSingleResult();
+        return count.intValue();
+    }
 }

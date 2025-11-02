@@ -1,14 +1,18 @@
 package uk.ac.newcastle.enterprisemiddleware.travelagent.dtos;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.util.Date;
 
 public class RemoteBookingResponseDto {
 
+    @JsonProperty("id")
     private Long bookingId;
     private Date bookingDate;
 
     public RemoteBookingResponseDto() {
     }
+
 
     public Long getBookingId() {
         return bookingId;

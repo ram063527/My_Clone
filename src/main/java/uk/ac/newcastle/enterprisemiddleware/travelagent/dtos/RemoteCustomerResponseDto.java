@@ -1,12 +1,16 @@
 package uk.ac.newcastle.enterprisemiddleware.travelagent.dtos;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class RemoteCustomerResponseDto {
 
+    @JsonProperty("id")
     private Long customerId;
     private String email;
 
     public RemoteCustomerResponseDto() {
     }
+
 
     public Long getCustomerId() {
         return customerId;

@@ -51,4 +51,10 @@ public class TravelAgentBookingRepository {
         log.info("TravelAgentBookingRepository.deleteAll() - Deleting all TA Bookings");
         em.createQuery("DELETE FROM TravelAgentBooking").executeUpdate();
     }
+
+    public int count() {
+        log.info("TravelAgentBooking.count() - Counting all TA Bookings");
+        Long count = em.createQuery("SELECT COUNT(tab) FROM TravelAgentBooking tab", Long.class).getSingleResult();
+        return count.intValue();
+    }
 }

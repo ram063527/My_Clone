@@ -9,9 +9,7 @@ import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.client.FlightClient;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.client.TaxiClient;
-import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteBookingResponseDto;
-import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteCustomerResponseDto;
-import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.TravelAgentBookingRequestDto;
+import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.*;
 import uk.ac.newcastle.enterprisemiddleware.util.RestServiceException;
 
 import javax.enterprise.context.Dependent;
@@ -76,6 +74,7 @@ public class TravelAgentBookingService {
         try {
             log.info("Calling Taxi Service to validate Customer");
             taxiAgent = taxiClient.getCustomerByEmail(agentEmail);
+            System.out.println("Taxi Agent: " + taxiAgent.getEmail());
         } catch (Exception e) {
             log.severe("Failed to find agent customer " + agentEmail + " on Taxi service: " + e.getMessage());
             throw new RestServiceException("Travel Agent configuration error: Taxi service agent not found.", Response.Status.INTERNAL_SERVER_ERROR, e);
@@ -84,6 +83,7 @@ public class TravelAgentBookingService {
         try {
             log.info("Calling Flight Service to validate Customer");
             flightAgent = flightClient.getCustomerByEmail(agentEmail);
+            System.out.println("Flight Agent: " + flightAgent.getEmail() + " ID : "+ flightAgent.getCustomerId());
         } catch (Exception e) {
             log.severe("Failed to find agent customer " + agentEmail + " on Flight service: " + e.getMessage());
             throw new RestServiceException("Travel Agent configuration error: Flight service agent not found.", Response.Status.INTERNAL_SERVER_ERROR, e);
@@ -91,8 +91,16 @@ public class TravelAgentBookingService {
 
         // Preparing all booking dtos;
         BookingRequestDto localHotelBookingDto = new BookingRequestDto(localCustomer.getId(), dto.getHotelId(), dto.getHotelDate());
-        BookingRequestDto taxiBookingDto = new BookingRequestDto(taxiAgent.getCustomerId(), dto.getTaxiId(), dto.getTaxiDate());
-        BookingRequestDto flightBookingDto = new BookingRequestDto(flightAgent.getCustomerId(), dto.getFlightId(), dto.getFlightDate());
+        TaxiBookingRequestDto taxiBookingDto = new TaxiBookingRequestDto(taxiAgent.getCustomerId(), dto.getTaxiId(), dto.getTaxiDate());
+        FlightBookingRequestDto flightBookingDto = new FlightBookingRequestDto(flightAgent.getCustomerId(), dto.getFlightId(), dto.getFlightDate());
+
+        System.out.println("Prepared Booking DTOs");
+        System.out.println("TAXI DTO :");
+        System.out.println(taxiBookingDto);
+        System.out.println("FLIGHT DTO :");
+        System.out.println(flightBookingDto);
+
+
 
         // Now create all bookings, rolling back if any fail
         Booking localHotelBooking = null;
@@ -156,12 +164,9 @@ public class TravelAgentBookingService {
             throw new RestServiceException("Cannot delete booking: Travel Agent Booking with ID " + id + " not found.", Response.Status.NOT_FOUND);
         }
         // delete local hotel booking
-        try {
-            log.info("Cancelling Local Hotel booking ID : " + aggregate.getHotelBooking().getId());
-            bookingService.delete(aggregate.getHotelBooking().getId());
-        }catch (Exception e){
-            log.warning("Failed to cancel Local Hotel booking ID : " + aggregate.getHotelBooking().getId() + " Error: " + e.getMessage());
-        }
+            log.info("Cancelling Hotel booking ID : " + aggregate.getHotelBooking().getId());
+        // Will be handleed by cascade delete
+
         // delete taxi booking
         try {
             log.info("Cancelling Taxi booking ID : " + aggregate.getTaxiBookingId());

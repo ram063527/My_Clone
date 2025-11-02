@@ -4,6 +4,7 @@ import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteBookingResponseDto;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteCustomerResponseDto;
+import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.TaxiBookingRequestDto;
 
 import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
@@ -16,7 +17,7 @@ public interface TaxiClient {
 
     @POST
     @Path("/bookings")
-    RemoteBookingResponseDto createTaxiBooking(BookingRequestDto bookingRequestDto);
+    RemoteBookingResponseDto createTaxiBooking(TaxiBookingRequestDto bookingRequestDto);
 
     @DELETE
     @Path("/bookings/{id}")
