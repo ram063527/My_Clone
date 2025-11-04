@@ -17,6 +17,7 @@ import javax.inject.Inject;
 import javax.inject.Named;
 import javax.transaction.Transactional;
 import javax.ws.rs.core.Response;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -91,16 +92,16 @@ public class TravelAgentBookingService {
 
         // Preparing all booking dtos;
         BookingRequestDto localHotelBookingDto = new BookingRequestDto(localCustomer.getId(), dto.getHotelId(), dto.getHotelDate());
-        TaxiBookingRequestDto taxiBookingDto = new TaxiBookingRequestDto(taxiAgent.getCustomerId(), dto.getTaxiId(), dto.getTaxiDate());
-        FlightBookingRequestDto flightBookingDto = new FlightBookingRequestDto(flightAgent.getCustomerId(), dto.getFlightId(), dto.getFlightDate());
+        LocalDate taxiBookingDate = LocalDate.ofInstant(dto.getTaxiDate().toInstant(), java.time.ZoneId.systemDefault());
+        TaxiBookingRequestDto taxiBookingDto = new TaxiBookingRequestDto(taxiBookingDate, taxiAgent.getCustomerId(), dto.getTaxiId());
+        LocalDate flightBookingDate = LocalDate.ofInstant(dto.getFlightDate().toInstant(), java.time.ZoneId.systemDefault());
+        FlightBookingRequestDto flightBookingDto = new FlightBookingRequestDto(flightBookingDate, flightAgent.getCustomerId(), dto.getFlightId());
 
         System.out.println("Prepared Booking DTOs");
         System.out.println("TAXI DTO :");
         System.out.println(taxiBookingDto);
         System.out.println("FLIGHT DTO :");
         System.out.println(flightBookingDto);
-
-
 
         // Now create all bookings, rolling back if any fail
         Booking localHotelBooking = null;
@@ -116,6 +117,7 @@ public class TravelAgentBookingService {
             log.info("Attempting to create Taxi (remote) booking");
             createdTaxiBooking = taxiClient.createTaxiBooking(taxiBookingDto);
             log.info("Taxi booking Succesfull : " + createdTaxiBooking.getBookingId());
+
             // Create Flight Booking
             log.info("Attempting to create Flight (remote) booking");
             createdFlightBooking = flightClient.createFlightBooking(flightBookingDto);
