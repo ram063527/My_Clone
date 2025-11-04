@@ -155,8 +155,9 @@ public class CustomerRestService {
             description = "Deletes the Customer object with the provided id from the database. This will also delete all associated bookings."
     )
     @APIResponses(value = {
-            @APIResponse(responseCode = "200", description = "Customer deleted successfully"),
+            @APIResponse(responseCode = "204", description = "Customer deleted successfully"),
             @APIResponse(responseCode = "404", description = "Customer with id not found"),
+            @APIResponse(responseCode = "409", description = "Cannot delete customer due to existing active bookings"),
             @APIResponse(responseCode = "500", description = "An unexpected error occurred")
     })
     @Transactional

@@ -61,9 +61,11 @@ public class TravelAgentRestService {
     @Operation(summary = "Create a new Travel Agent Booking", description = "Creates a new Travel Agent Booking with the provided details")
     @APIResponses({
             @APIResponse(responseCode = "201", description = "Aggregate booking created successfully"),
-            @APIResponse(responseCode = "400", description = "Invalid data in request (e.g., validation failed, customer not found)"),
-            @APIResponse(responseCode = "409", description = "Booking conflict (e.g., duplicate booking)"),
-            @APIResponse(responseCode = "500", description = "Aggregate booking failed (e.g., one or more providers failed and rollback was attempted)")
+            @APIResponse(responseCode = "400", description = "Bad Request: DTO validation failed (e.g., missing fields, dates in past"),
+            @APIResponse(responseCode = "404", description = "Not Found: The specified local customer or local hotel does not exist"),
+            @APIResponse(responseCode = "409", description = "Conflict: A local hotel booking for this hotel and date already exists."),
+            @APIResponse(responseCode = "500", description = "Internal Server Error: A general server error occurred (e.g., agent email config issue, unexpected database error"),
+            @APIResponse(responseCode = "502", description = "Bad Gateway: A remote service (Taxi or Flight) failed to create its booking. Rollback will be attempted.")
     })
     public Response createTravelAgentBooking(
             @RequestBody(description = "DTO containing details for all three bookings", required = true)
@@ -104,7 +106,7 @@ public class TravelAgentRestService {
 
         try {
             service.delete(id);
-            return Response.noContent().build(); // 204 No Content
+            return Response.noContent().build();
         } catch (RestServiceException e) {
             // Re-throw 404 if not found
             throw e;

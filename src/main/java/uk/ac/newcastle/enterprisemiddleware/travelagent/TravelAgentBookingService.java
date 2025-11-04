@@ -5,6 +5,8 @@ import org.eclipse.microprofile.rest.client.inject.RestClient;
 import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
 import uk.ac.newcastle.enterprisemiddleware.booking.BookingService;
 import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.HotelNotFoundException;
+import uk.ac.newcastle.enterprisemiddleware.booking.exception.UniqueBookingException;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.client.FlightClient;
@@ -16,6 +18,7 @@ import javax.enterprise.context.Dependent;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.transaction.Transactional;
+import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.core.Response;
 import java.time.LocalDate;
 import java.util.List;
@@ -67,7 +70,7 @@ public class TravelAgentBookingService {
         // 1. Validate Customer exists (local)
         Customer localCustomer = customerService.findById(dto.getLocalCustomerId());
         if (localCustomer == null) {
-            throw new RestServiceException("LOCAL Customer with id " + dto.getLocalCustomerId() + " does not exist.", Response.Status.BAD_REQUEST);
+            throw new RestServiceException("LOCAL Customer with id " + dto.getLocalCustomerId() + " does not exist.", Response.Status.NOT_FOUND);
         }
         // 2. Validate Customer exists (taxi)
         RemoteCustomerResponseDto taxiAgent;
@@ -110,17 +113,35 @@ public class TravelAgentBookingService {
         try {
             // Create Local Hotel Booking
             log.info("Attempting to create Hotel (local) booking");
-            localHotelBooking = bookingService.createFromRequest(localHotelBookingDto);
+            try {
+                localHotelBooking = bookingService.createFromRequest(localHotelBookingDto);
+            } catch (UniqueBookingException e){
+                throw new RestServiceException("Conflict: Local hotel booking already exists for this date.", Response.Status.CONFLICT, e);
+            }
+            catch (HotelNotFoundException e){
+                throw new RestServiceException("Not Found: " + e.getMessage(), Response.Status.NOT_FOUND, e);
+            }
             log.info("Hotel booking Succesfull : " + localHotelBooking.getId());
 
             // Create Taxi Booking
             log.info("Attempting to create Taxi (remote) booking");
-            createdTaxiBooking = taxiClient.createTaxiBooking(taxiBookingDto);
+            try {
+                createdTaxiBooking = taxiClient.createTaxiBooking(taxiBookingDto);
+            } catch (WebApplicationException e){
+                log.warning("Failed to create Taxi booking: " + e.getMessage());
+                throw new RestServiceException("Remote Service Error: Taxi booking failed.", Response.Status.BAD_GATEWAY, e);
+            }
             log.info("Taxi booking Succesfull : " + createdTaxiBooking.getBookingId());
 
             // Create Flight Booking
             log.info("Attempting to create Flight (remote) booking");
-            createdFlightBooking = flightClient.createFlightBooking(flightBookingDto);
+            try {
+                createdFlightBooking = flightClient.createFlightBooking(flightBookingDto);
+
+            } catch (WebApplicationException e){
+                log.warning("Failed to create Flight booking: " + e.getMessage());
+                throw new RestServiceException("Remote Service Error: Flight booking failed.", Response.Status.BAD_GATEWAY, e);
+            }
             log.info("Flight booking Succesfull : " + createdFlightBooking.getBookingId());
 
             // All bookings created successfully, create aggregate record

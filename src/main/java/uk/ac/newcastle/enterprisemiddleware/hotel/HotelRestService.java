@@ -151,6 +151,7 @@ public class HotelRestService {
     @APIResponses(value = {
             @APIResponse(responseCode = "204", description = "Hotel deleted successfully"),
             @APIResponse(responseCode = "404", description = "Hotel with id not found"),
+            @APIResponse(responseCode = "409", description = "Cannot delete hotel due to existing active bookings"),
             @APIResponse(responseCode = "500", description = "An unexpected error occurred")
     })
     @Transactional

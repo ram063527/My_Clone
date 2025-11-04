@@ -51,6 +51,8 @@ public class BookingRestService {
             description = "Returns a JSON array of all Booking objects for the specified Customer ID."
     )
     @APIResponse(responseCode = "200", description = "List of Bookings for the specified Customer ID")
+    @APIResponse(responseCode = "404", description = "Customer with id not found")
+
     public Response retrieveBookingsByCustomerId(
             @Parameter(description = "Id of the Customer whose Bookings are to be fetched", required = true)
             @Schema(minimum = "1")
@@ -177,7 +179,6 @@ public class BookingRestService {
     )
     @APIResponses(value = {
             @APIResponse(responseCode = "204", description = "The booking has been successfully deleted"),
-            @APIResponse(responseCode = "400", description = "Invalid Booking id supplied"),
             @APIResponse(responseCode = "404", description = "Booking with id not found"),
             @APIResponse(responseCode = "500", description = "An unexpected error occurred whilst processing the request")
     })
