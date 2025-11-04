@@ -4,16 +4,22 @@ import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.booking.exception.UniqueBookingException;
 import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.validation.ConstraintViolation;
 import javax.validation.ConstraintViolationException;
 import javax.validation.ValidationException;
 import javax.validation.Validator;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.logging.Logger;
 
 
 @ApplicationScoped // We want only one instance of the validator
 public class BookingValidator {
+
+    @Inject
+    @Named("logger")
+    Logger log;
 
     @Inject
     Validator validator;
@@ -38,6 +44,7 @@ public class BookingValidator {
     void validateBooking(Booking booking) throws ConstraintViolationException, ValidationException{
         Set<ConstraintViolation<Booking>> violations = validator.validate(booking);
         if(!violations.isEmpty()) {
+            log.warning("Booking validation failed: " + violations.toString());
             throw new ConstraintViolationException(new HashSet<ConstraintViolation<?>>(violations));
         }
 

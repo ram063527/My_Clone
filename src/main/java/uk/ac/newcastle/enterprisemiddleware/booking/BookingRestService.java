@@ -50,20 +50,24 @@ public class BookingRestService {
             summary = "Fetch all Bookings for a Customer",
             description = "Returns a JSON array of all Booking objects for the specified Customer ID."
     )
-    @APIResponse(responseCode = "200", description = "List of Bookings for the specified Customer ID")
-    @APIResponse(responseCode = "404", description = "Customer with id not found")
-
+    @APIResponses (value = {
+            @APIResponse(responseCode = "200", description = "List of Bookings for the specified Customer ID"),
+            @APIResponse(responseCode = "404", description = "Customer with id not found"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
+    })
     public Response retrieveBookingsByCustomerId(
             @Parameter(description = "Id of the Customer whose Bookings are to be fetched", required = true)
             @Schema(minimum = "1")
             @PathParam("customerId") Long customerId
     ) {
+        log.info("GET /bookings/customer/" + customerId + " requested");
        try {
            List<Booking> bookings = service.findAllBookingsByCustomerId(customerId);
            return Response.ok(bookings).build();
        } catch (ValidationException ve) {
            Map<String,String> responseObj = new HashMap<>();
               responseObj.put("customerId", ve.getMessage());
+           log.warning("GET /bookings/customer/" + customerId + " - Customer not found");
            throw new RestServiceException("Customer not found", responseObj, Response.Status.NOT_FOUND, ve);
 
        }
@@ -84,15 +88,18 @@ public class BookingRestService {
     )
     @APIResponses(value = {
             @APIResponse(responseCode = "200", description = "Booking found"),
-            @APIResponse(responseCode = "404", description = "Booking with id not found")
+            @APIResponse(responseCode = "404", description = "Booking with id not found"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
     })
     public Response retrieveBookingById(
             @Parameter(description = "Id of the Booking to be fetched", required = true)
             @Schema(minimum = "1")
             @PathParam("id") Long id
     ) {
+        log.info("GET /bookings/" + id + " requested");
         Booking booking = service.findBookingById(id);
         if (booking == null) {
+            log.warning("GET /bookings/" + id + " - Booking not found");
             throw new RestServiceException("No Booking with the id " + id + " was found!", Response.Status.NOT_FOUND);
         }
 
@@ -117,6 +124,7 @@ public class BookingRestService {
             @RequestBody(description = "JSON representation of Booking object to be added to the database", required = true)
             BookingRequestDto bookingRequest
     ) {
+        log.info("POST /bookings requested for Customer: " + (bookingRequest != null ? bookingRequest.getCustomerId() : "null") + " and Hotel: " + (bookingRequest != null ? bookingRequest.getHotelId() : "null"));
         if (bookingRequest == null) {
             throw new RestServiceException("Bad Request: BookingCreateRequest object must be provided", Response.Status.BAD_REQUEST);
         }
@@ -136,30 +144,33 @@ public class BookingRestService {
             for (ConstraintViolation<?> violation : ce.getConstraintViolations()) {
                 responseObj.put(violation.getPropertyPath().toString(), violation.getMessage());
             }
+            log.warning("POST /bookings - Validation failed: " + responseObj.toString());
             throw new RestServiceException("Bad Request: Booking validation failed", responseObj, Response.Status.BAD_REQUEST, ce);
 
         } catch (CustomerNotFoundException e) {
             Map<String, String> responseObj = new HashMap<>();
             responseObj.put("customerId", e.getMessage());
+            log.warning("POST /bookings - Customer not found: " + responseObj.toString());
             throw new RestServiceException("Bad Request: Customer not found", responseObj, Response.Status.NOT_FOUND, e);
         }
         catch (HotelNotFoundException e) {
             Map<String, String> responseObj = new HashMap<>();
             responseObj.put("hotelId", e.getMessage());
+            log.warning("POST /bookings - Hotel not found: " + responseObj.toString());
             throw new RestServiceException("Bad Request: Hotel not found", responseObj, Response.Status.NOT_FOUND, e);
         }
         catch (UniqueBookingException e) {
             Map<String, String> responseObj = new HashMap<>();
             responseObj.put("bookingDate", "A booking already exists for this hotel on the specified date");
+            log.warning("POST /bookings - Conflict: " + responseObj.toString());
             throw new RestServiceException("Conflict", responseObj, Response.Status.CONFLICT, e);
         }
         catch (Exception e) {
             // Handle unexpected exceptions
+            log.severe("POST /bookings - Internal Server Error: " + e.getMessage());
             throw new RestServiceException(e.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, e);
         }
-
-        log.info("BookingRestService.createBooking() - Created booking with ID: " + createdBooking.getId() +
-                " for customer: " + createdBooking.getCustomer().getId() + " and hotel: " + createdBooking.getHotel().getId());
+        log.info("POST /bookings - Created booking with ID: " + createdBooking.getId());
         return builder.build();
     }
 
@@ -188,6 +199,7 @@ public class BookingRestService {
             @Schema(minimum = "1")
             @PathParam("id") Long id
     ) {
+        log.info("DELETE /bookings/" + id + " requested");
         Response.ResponseBuilder builder;
         Booking booking = service.findBookingById(id);
         if (booking == null) {
@@ -197,9 +209,10 @@ public class BookingRestService {
             service.delete(id);
             builder = Response.status(Response.Status.NO_CONTENT);
         } catch (Exception e) {
+            log.severe("DELETE /bookings/" + id + " - Internal Server Error: " + e.getMessage());
             throw new RestServiceException(e.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, e);
         }
-        log.info("BookingRestService.deleteBooking() - Deleted booking with ID: " + id);
+        log.info("DELETE /bookings/" + id + " - Deleted booking");
         return builder.build();
     }
 }

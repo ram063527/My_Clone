@@ -46,13 +46,15 @@ public class TravelAgentRestService {
             @Schema(minimum = "1")
             @PathParam("customerId") Long customerId
     ){
+        log.info("GET /travelagentbookings/customers/" + customerId + " requested");
         try {
             List<TravelAgentBooking> bookings = service.findAllByCustomerId(customerId);
             return Response.ok(bookings).build();
         }catch (RestServiceException e){
+            log.warning("GET /travelagentbookings/customers/" + customerId + " - Error: " + e.getMessage());
             throw e;
         }catch (Exception e){
-            log.severe("Error retrieving bookings for customer " + customerId + ": " + e.getMessage());
+            log.severe("GET /travelagentbookings/customers/" + customerId + " - Internal Server Error: " + e.getMessage());
             throw new RestServiceException("Error retrieving bookings", Response.Status.INTERNAL_SERVER_ERROR, e);
         }
     }
@@ -71,6 +73,7 @@ public class TravelAgentRestService {
             @RequestBody(description = "DTO containing details for all three bookings", required = true)
             @Valid TravelAgentBookingRequestDto bookingRequestDto
     ){
+        log.info("POST /travelagentbookings requested for Customer: " + (bookingRequestDto != null ? bookingRequestDto.getLocalCustomerId() : "null"));
         try {
             TravelAgentBooking createdBooking = service.create(bookingRequestDto);
             return Response.status(Response.Status.CREATED).entity(createdBooking).build();
@@ -80,6 +83,7 @@ public class TravelAgentRestService {
             for(ConstraintViolation<?> violation: ce.getConstraintViolations()) {
                 responseObj.put(violation.getPropertyPath().toString(), violation.getMessage());
             }
+            log.warning("POST /travelagentbookings - Validation failed: " + responseObj.toString());
             throw new RestServiceException("Bad Request: Validation failed.", Response.Status.BAD_REQUEST, ce);
 
         }
@@ -87,7 +91,7 @@ public class TravelAgentRestService {
             throw rse;
         }
         catch (Exception e){
-            log.severe("Error creating Travel Agent Booking: " + e.getMessage());
+            log.severe("POST /travelagentbookings - Internal Server Error: " + e.getMessage());
             throw new RestServiceException("Internal Server Error: Could not create Travel Agent Booking.", Response.Status.INTERNAL_SERVER_ERROR, e);
         }
     }
@@ -103,15 +107,18 @@ public class TravelAgentRestService {
     public Response cancelTravelAgentBooking(
             @Parameter(description = "ID of the TravelAgentBooking to cancel", required = true)
             @PathParam("id") Long id) {
+        log.info("DELETE /travelagentbookings/" + id + " requested");
 
         try {
             service.delete(id);
+            log.info("DELETE /travelagentbookings/" + id + " - Deleted booking");
             return Response.noContent().build();
         } catch (RestServiceException e) {
             // Re-throw 404 if not found
+            log.warning("DELETE /travelagentbookings/" + id + " - Error: " + e.getMessage());
             throw e;
         } catch (Exception e) {
-            log.severe("Error cancelling booking " + id + ": " + e.getMessage());
+            log.severe("DELETE /travelagentbookings/" + id + " - Internal Server Error: " + e.getMessage());
             throw new RestServiceException(e.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, e);
         }
     }

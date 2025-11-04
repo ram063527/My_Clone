@@ -76,18 +76,18 @@ public class TravelAgentBookingService {
         RemoteCustomerResponseDto taxiAgent;
         RemoteCustomerResponseDto flightAgent;
         try {
-            log.info("Calling Taxi Service to validate Customer");
+            log.info("Calling Taxi Service to validate Customer: " + agentEmail);
             taxiAgent = taxiClient.getCustomerByEmail(agentEmail);
-            System.out.println("Taxi Agent: " + taxiAgent.getEmail());
+            log.info("Taxi Agent Customer ID: " + taxiAgent.getCustomerId());
         } catch (Exception e) {
             log.severe("Failed to find agent customer " + agentEmail + " on Taxi service: " + e.getMessage());
             throw new RestServiceException("Travel Agent configuration error: Taxi service agent not found.", Response.Status.INTERNAL_SERVER_ERROR, e);
         }
         // 3. Validate Customer exists (flight)
         try {
-            log.info("Calling Flight Service to validate Customer");
+            log.info("Calling Flight Service to validate Customer: " + agentEmail);
             flightAgent = flightClient.getCustomerByEmail(agentEmail);
-            System.out.println("Flight Agent: " + flightAgent.getEmail() + " ID : "+ flightAgent.getCustomerId());
+            log.info("Flight Agent Customer ID : "+ flightAgent.getCustomerId());
         } catch (Exception e) {
             log.severe("Failed to find agent customer " + agentEmail + " on Flight service: " + e.getMessage());
             throw new RestServiceException("Travel Agent configuration error: Flight service agent not found.", Response.Status.INTERNAL_SERVER_ERROR, e);
@@ -100,11 +100,9 @@ public class TravelAgentBookingService {
         LocalDate flightBookingDate = LocalDate.ofInstant(dto.getFlightDate().toInstant(), java.time.ZoneId.systemDefault());
         FlightBookingRequestDto flightBookingDto = new FlightBookingRequestDto(flightBookingDate, flightAgent.getCustomerId(), dto.getFlightId());
 
-        System.out.println("Prepared Booking DTOs");
-        System.out.println("TAXI DTO :");
-        System.out.println(taxiBookingDto);
-        System.out.println("FLIGHT DTO :");
-        System.out.println(flightBookingDto);
+        log.info("Prepared Booking DTOs");
+        log.info("TAXI DTO : " + taxiBookingDto.toString());
+        log.info("FLIGHT DTO : " + flightBookingDto.toString());
 
         // Now create all bookings, rolling back if any fail
         Booking localHotelBooking = null;

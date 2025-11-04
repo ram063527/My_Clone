@@ -261,7 +261,7 @@ class TravelAgentRestServiceIntegrationTest {
                 .when()
                 .post()
                 .then()
-                .statusCode(500); // Expecting server error due to flight booking failure
+                .statusCode(502);
 
         // 4. Verify no aggregate booking created
         assertEquals(0, aggregateRepository.count());
@@ -296,7 +296,7 @@ class TravelAgentRestServiceIntegrationTest {
                 .when()
                 .post()
                 .then()
-                .statusCode(500); // Expecting server error due to taxi booking failure
+                .statusCode(502);
 
         // 4. Verify no aggregate booking created
         assertEquals(0, aggregateRepository.count());
@@ -326,7 +326,7 @@ class TravelAgentRestServiceIntegrationTest {
                 .when()
                 .post()
                 .then()
-                .statusCode(400)
+                .statusCode(404)
                 .body("error",containsString("LOCAL Customer with id "+invalidRequest.getLocalCustomerId()+ " does not exist."));
 
         // Verify no bookings created

@@ -2,6 +2,7 @@ package uk.ac.newcastle.enterprisemiddleware.hotel;
 
 import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.persistence.NoResultException;
 import javax.validation.ConstraintViolation;
 import javax.validation.ConstraintViolationException;
@@ -10,9 +11,14 @@ import javax.validation.Validator;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.logging.Logger;
 
 @ApplicationScoped
 public class HotelValidator {
+
+    @Inject
+    @Named("logger")
+    Logger log;
 
     @Inject
     Validator validator;
@@ -35,6 +41,7 @@ public class HotelValidator {
     void validateHotel(Hotel hotel) throws ConstraintViolationException, ValidationException {
         Set<ConstraintViolation<Hotel>> violations = validator.validate(hotel);
         if(!violations.isEmpty()) {
+            log.warning("Hotel validation failed: " + violations.toString());
             throw new ConstraintViolationException(new HashSet<ConstraintViolation<?>>(violations));
         }
         // Unique of phone number

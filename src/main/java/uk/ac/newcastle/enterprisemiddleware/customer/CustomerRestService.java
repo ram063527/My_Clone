@@ -39,8 +39,10 @@ public class CustomerRestService {
     @GET
     @Operation(summary = "Fetch all Customers", description = "Returns a JSON array of all stored Customers objects.")
     @APIResponse(responseCode = "200", description = "List of all Customers")
+    @APIResponse(responseCode = "500", description = "An unexpected error occurred")
     public Response retrieveAllCustomers(
     ) {
+        log.info("GET /customers requested");
         List<Customer> customers = service.findAllOrderedByName();
         return Response.ok(customers).build();
     }
@@ -55,15 +57,19 @@ public class CustomerRestService {
     )
     @APIResponses(value = {
             @APIResponse(responseCode = "200", description = "Customer found"),
-            @APIResponse(responseCode = "404", description = "Customer with id not found")
+            @APIResponse(responseCode = "404", description = "Customer with id not found"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
+
     })
     public Response retrieveCustomerById(
             @Parameter(description = "Id of the Customer to be fetched", required = true)
             @Schema(minimum = "1")
             @PathParam("id") Long id
     ) {
+        log.info("GET /customers/" + id + " requested");
         Customer customer = service.findById(id);
         if (customer == null) {
+            log.warning("GET /customers/" + id + " - Customer not found");
             throw new RestServiceException("No Customer with the id " + id + " was found!", Response.Status.NOT_FOUND);
         }
         return Response.ok(customer).build();
@@ -79,16 +85,20 @@ public class CustomerRestService {
     )
     @APIResponses(value = {
             @APIResponse(responseCode = "200", description = "Customer found"),
-            @APIResponse(responseCode = "404", description = "Customer with email not found")
+            @APIResponse(responseCode = "404", description = "Customer with email not found"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
+
     })
     public Response retrieveCustomerByEmail(
             @Parameter(description = "Email of the Customer to be fetched", required = true)
             @PathParam("email") String email
     ) {
+        log.info("GET /customers/email/" + email + " requested");
         Customer customer;
         try {
             customer = service.findByEmail(email);
         } catch (NoResultException e) {
+            log.warning("GET /customers/email/" + email + " - Customer not found");
             throw new RestServiceException("No Customer with the email " + email + " was found!", Response.Status.NOT_FOUND);
         }
         return Response.ok(customer).build();
@@ -111,7 +121,9 @@ public class CustomerRestService {
             @RequestBody(description = "JSON representation of the Customer object to be added to the database", required = true)
             Customer customer // No need of @Valid here // since we are handlinmg it in our service layer
     ) {
+        log.info("POST /customers requested for email: " + (customer != null ? customer.getEmail() : "null"));
         if(customer == null) {
+            log.warning("POST /customers - Bad Request: null customer object");
             throw new RestServiceException("Bad Request: Customer object must be provided", Response.Status.BAD_REQUEST);
         }
 
@@ -130,6 +142,7 @@ public class CustomerRestService {
             for(ConstraintViolation<?> violation : ce.getConstraintViolations()) {
                 responseObj.put(violation.getPropertyPath().toString(), violation.getMessage());
             }
+            log.warning("POST /customers - Validation failed: " + responseObj.toString());
             throw new RestServiceException("Bad Request: Validation failed",responseObj, Response.Status.BAD_REQUEST,ce );
 
         }
@@ -137,10 +150,12 @@ public class CustomerRestService {
             // Handle the unique email violation
             Map<String,String> responseObj = new HashMap<>();
             responseObj.put("email", "A Customer with the email address " + customer.getEmail() + " already exists. Please use a unique email address.");
+            log.warning("POST /customers - Conflict: " + responseObj.toString());
             throw new RestServiceException("Bad Request: Unique email violation ",responseObj, Response.Status.CONFLICT,e);
         }
         catch (Exception e){
             // Handle generic exceptions
+            log.severe("POST /customers - Internal Server Error: " + e.getMessage());
             throw new RestServiceException(e.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, e);
         }
        log.info("createCusotomer() - Created Customer " + customer.getFirstName() + " " + customer.getLastName());
@@ -166,18 +181,21 @@ public class CustomerRestService {
             @Schema(minimum = "1")
             @PathParam("id") Long id
     ) {
+        log.info("DELETE /customers/" + id + " requested");
         Response.ResponseBuilder builder;
         try {
             service.delete(id);
             builder = Response.status(Response.Status.NO_CONTENT);
         }
         catch (CustomerNotFoundException e){
+            log.warning("DELETE /customers/" + id + " - Customer not found");
             throw new RestServiceException("Customer with id " + id + " not found!", Response.Status.NOT_FOUND, e);
         }
         catch (Exception e){
+            log.severe("DELETE /customers/" + id + " - Internal Server Error: " + e.getMessage());
             throw new RestServiceException(e.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, e);
         }
-        log.info("deleteCustomerById() - Deleted Customer with id " + id);
+        log.info("DELETE /customers/" + id + " - Deleted Customer");
         return builder.build();
     }
 }

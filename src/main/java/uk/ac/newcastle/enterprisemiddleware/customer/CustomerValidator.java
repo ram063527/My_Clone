@@ -2,6 +2,7 @@ package uk.ac.newcastle.enterprisemiddleware.customer;
 
 import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
+import javax.inject.Named;
 import javax.persistence.NoResultException;
 import javax.validation.ConstraintViolation;
 import javax.validation.ConstraintViolationException;
@@ -9,9 +10,14 @@ import javax.validation.ValidationException;
 import javax.validation.Validator;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.logging.Logger;
 
 @ApplicationScoped // Because we want only one instance of the validator in the application.
 public class CustomerValidator {
+
+    @Inject
+    @Named("logger")
+    Logger log;
 
     @Inject
     Validator validator;
@@ -35,9 +41,11 @@ public class CustomerValidator {
     void validateCustomer(Customer customer) throws ConstraintViolationException, ValidationException {
         Set<ConstraintViolation<Customer>> violations = validator.validate(customer);
         if(!violations.isEmpty()) {
+            log.warning("Customer validation failed: " + violations.toString());
             throw new ConstraintViolationException(new HashSet<ConstraintViolation<?>>(violations));
         }
         if(emailAlreadyExists(customer.getEmail(), customer.getId())) {
+            log.warning("Customer email conflict: " + customer.getEmail());
             throw new UniqueEmailException("Unique Email Violation");
         }
     }

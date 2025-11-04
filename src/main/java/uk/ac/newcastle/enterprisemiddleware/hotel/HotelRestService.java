@@ -39,7 +39,9 @@ public class HotelRestService {
     @GET
     @Operation(summary = "Fetch all Hotels", description = "Returns a JSON array of all Hotels in the database")
     @APIResponse(responseCode = "200", description = "List of all Hotels")
+    @APIResponse(responseCode = "500", description = "An unexpected error occurred")
     public Response retrieveAllHotels() {
+        log.info("GET /hotels requested");
         List<Hotel> hotels = service.findAllOrderedByName();
         return Response.ok(hotels).build();
     }
@@ -53,15 +55,20 @@ public class HotelRestService {
     )
     @APIResponses(value = {
             @APIResponse(responseCode = "200", description = "Hotel found"),
-            @APIResponse(responseCode = "404", description = "Hotel with id not found")
+            @APIResponse(responseCode = "404", description = "Hotel with id not found"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
+
     })
     public Response retrieveHotelById(
+
             @Parameter(description = "Id of the Hotel to be fetched", required = true)
             @Schema(minimum = "1")
             @PathParam("id") Long id
     ) {
+        log.info("GET /hotels/" + id + " requested");
         Hotel hotel = service.findById(id);
         if (hotel == null) {
+            log.warning("GET /hotels/" + id + " - Hotel not found");
             throw new RestServiceException("Hotel with id " + id + " not found", Response.Status.NOT_FOUND);
         }
         return Response.ok(hotel).build();
@@ -77,16 +84,20 @@ public class HotelRestService {
     )
     @APIResponses(value = {
             @APIResponse(responseCode = "200", description = "Hotel found"),
-            @APIResponse(responseCode = "404", description = "Hotel with phone number not found")
+            @APIResponse(responseCode = "404", description = "Hotel with phone number not found"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
+
     })
     public Response retrieveHotelByPhoneNumber(
             @Parameter(description = "Phone number of the Hotel to be fetched", required = true)
             @PathParam("phoneNumber") String phoneNumber
     ) {
+        log.info("GET /hotels/phonenumber/" + phoneNumber + " requested");
        Hotel hotel;
        try {
               hotel = service.findByPhoneNumber(phoneNumber);
          } catch (NoResultException e) {
+           log.warning("GET /hotels/phonenumber/" + phoneNumber + " - Hotel not found");
               throw new RestServiceException("Hotel with phone number " + phoneNumber + " not found", Response.Status.NOT_FOUND);
        }
         return Response.ok(hotel).build();
@@ -110,6 +121,7 @@ public class HotelRestService {
                     required = true)
              Hotel hotel
     ) {
+        log.info("POST /hotels requested for hotel: " + (hotel != null ? hotel.getName() : "null"));
         if (hotel == null) {
             throw new RestServiceException("Bad Request: Hotel object must be provided", Response.Status.BAD_REQUEST);
         }
@@ -127,17 +139,20 @@ public class HotelRestService {
             for(ConstraintViolation<?> violation : ex.getConstraintViolations()) {
                 responseObj.put(violation.getPropertyPath().toString(), violation.getMessage());
             }
+            log.warning("POST /hotels - Validation failed: " + responseObj.toString());
             throw new RestServiceException("Bad Request: Constraint Violation", responseObj, Response.Status.BAD_REQUEST,ex);
         }
         catch (UniquePhoneNumberException ex){
             Map<String, String> responseObj = new HashMap<>();
             responseObj.put("phoneNumber",ex.getMessage());
+            log.warning("POST /hotels - Conflict: " + responseObj.toString());
             throw new RestServiceException("Bad Request: Phone number conflict", responseObj, Response.Status.CONFLICT,ex);
         }
         catch (Exception ex) {
+            log.severe("POST /hotels - Internal Server Error: " + ex.getMessage());
             throw new RestServiceException(ex.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, ex);
         }
-        log.info("HotelRestService.createHotel() - Created Hotel " + hotel.getName());
+        log.info("POST /hotels - Created Hotel " + hotel.getId());
         return builder.build();
 
     }
@@ -160,18 +175,21 @@ public class HotelRestService {
             @Schema(minimum = "1")
             @PathParam("id") Long id
     ) {
+        log.info("DELETE /hotels/" + id + " requested");
         Response.ResponseBuilder builder;
         try {
             service.delete(id);
             builder = Response.status(Response.Status.NO_CONTENT);
         }
         catch (HotelNotFoundException ex){
+            log.warning("DELETE /hotels/" + id + " - Hotel not found");
             throw new RestServiceException(ex.getMessage(), Response.Status.NOT_FOUND, ex);
         }
         catch (Exception ex) {
+            log.severe("DELETE /hotels/" + id + " - Internal Server Error: " + ex.getMessage());
             throw new RestServiceException(ex.getMessage(), Response.Status.INTERNAL_SERVER_ERROR, ex);
         }
-        log.info("HotelRestService.deleteHotelById() - Deleted Hotel with id " + id);
+        log.info("DELETE /hotels/" + id + " - Deleted Hotel");
         return builder.build();
     }
 

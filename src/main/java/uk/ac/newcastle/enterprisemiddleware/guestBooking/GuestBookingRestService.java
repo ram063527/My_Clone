@@ -55,47 +55,54 @@ public class GuestBookingRestService {
             @RequestBody(description = "JSON Object representing Guest Booking with Customer and Booking details", required = true)
              GuestBooking guestBooking
     ){
+        log.info("POST /guestbookings requested");
         if(guestBooking == null || guestBooking.getCustomer()==null || guestBooking.getBooking() == null){
-            log.info("GuestBookingRestService.createGuestBooking - Invalid GuestBooking data provided");
+            log.warning("POST /guestbookings - Invalid GuestBooking data provided (null objects)");
             throw new RestServiceException("Bad Request: GuestBooking, Customer, and Booking data must be provided",Response.Status.BAD_REQUEST);
         }
+
         Response.ResponseBuilder builder;
         Booking createdBooking;
 
         try {
             createdBooking = guestBookingService.performManualTransaction(guestBooking);
             builder = Response.status(Response.Status.CREATED).entity(createdBooking);
-            log.info("GuestBookingRestService.createGuestBooking - GuestBooking created successfully");
+            log.info("POST /guestbookings - GuestBooking created successfully with Booking ID: " + createdBooking.getId());
         }
         catch (ConstraintViolationException ce){
             Map<String,String> responseObj = new HashMap<>();
             for(ConstraintViolation<?> violation : ce.getConstraintViolations()) {
                 responseObj.put(violation.getPropertyPath().toString(),violation.getMessage());
             }
+            log.warning("POST /guestbookings - Validation failed: " + responseObj.toString());
             throw new RestServiceException("Bad Request: Validation failed",responseObj, Response.Status.BAD_REQUEST,ce );
         }
         catch (UniqueEmailException e){
             Map<String,String> responseObj = new HashMap<>();
             responseObj.put("customer.email", "A Customer with the email already exists.");
+            log.warning("POST /guestbookings - Conflict: " + responseObj.toString());
             throw new RestServiceException("Conflict: Customer email already exists",responseObj, Response.Status.CONFLICT,e );
         }
         catch (UniqueBookingException e){
             Map<String,String> responseObj = new HashMap<>();
             responseObj.put("booking", "A Booking for the specified hotel and date already exists.");
+            log.warning("POST /guestbookings - Conflict: " + responseObj.toString());
             throw new RestServiceException("Conflict: Booking for hotel/date already exists",responseObj, Response.Status.CONFLICT,e );
         }
         catch (HotelNotFoundException e){
             Map<String,String> responseObj = new HashMap<>();
             responseObj.put("booking.hotelId", "The specified Hotel for the Booking was not found.");
+            log.warning("POST /guestbookings - Hotel not found: " + responseObj.toString());
             throw new RestServiceException("Not Found: Hotel for Booking not found",responseObj, Response.Status.NOT_FOUND,e );
         }
         catch (ValidationException ve){
             Map<String,String> ressponseObj = new HashMap<>();
             ressponseObj.put("error", ve.getMessage());
+            log.warning("POST /guestbookings - Validation exception: " + ve.getMessage());
             throw new RestServiceException(ve.getMessage(),ressponseObj, Response.Status.BAD_REQUEST,ve );
         }
         catch (Exception e){
-            log.severe("GuestBookingRestService.createGuestBooking - Error occurred: " + e.getMessage());
+            log.severe("POST /guestbookings - Internal Server Error: " + e.getMessage());
             throw new RestServiceException("Internal Server Error: An error occurred while processing the Guest Booking",Response.Status.INTERNAL_SERVER_ERROR,e);
         }
         return builder.build();
