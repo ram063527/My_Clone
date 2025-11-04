@@ -1,14 +1,12 @@
-package uk.ac.newcastle.enterprisemiddleware.contact;
+package uk.ac.newcastle.enterprisemiddleware.customer;
 
 import javax.validation.ValidationException;
 
 /**
- * <p>ValidationException caused if a Contact's email address conflicts with that of another Contact.</p>
+ * <p>ValidationException caused if a Customer's email address conflicts with that of another Customer.</p>
  *
  * <p>This violates the uniqueness constraint.</p>
  *
- * @author hugofirth
- * @see Contact
  */
 public class UniqueEmailException extends ValidationException {
 

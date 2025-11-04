@@ -1,7 +1,5 @@
 package uk.ac.newcastle.enterprisemiddleware.customer;
 
-import uk.ac.newcastle.enterprisemiddleware.contact.UniqueEmailException;
-
 import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
 import javax.persistence.NoResultException;
