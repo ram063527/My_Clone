@@ -11,6 +11,7 @@ import uk.ac.newcastle.enterprisemiddleware.booking.BookingService;
 import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
 import uk.ac.newcastle.enterprisemiddleware.hotel.HotelService;
+import uk.ac.newcastle.enterprisemiddleware.util.TestUtils;
 
 import javax.inject.Inject;
 import javax.persistence.EntityManager;
@@ -24,7 +25,6 @@ import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
-//@TestHTTPEndpoint(CustomerRestService.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @QuarkusTestResource(H2DatabaseTestResource.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -33,12 +33,6 @@ public class CustomerRestServiceIntegrationTest {
 
     @Inject
     EntityManager em;
-
-    @Inject
-    HotelService hotelService;
-
-    @Inject
-    BookingService bookingService;
 
     @BeforeAll
     @Transactional
@@ -55,8 +49,7 @@ public class CustomerRestServiceIntegrationTest {
 
     private static Hotel cascadeTestHotel;
     private static Long cascadeTestHotelId;
-    private static BookingRequestDto cascadeBookingPayload1;
-    private static BookingRequestDto cascadeBookingPayload2;
+
     private static Long cascadeBookingId1;
     private static Long cascadeBookingId2;
     private static Date cascadeFutureDate;
@@ -106,8 +99,8 @@ public class CustomerRestServiceIntegrationTest {
                 contentType(ContentType.JSON).
                 body(testCustomer).
                 when()
-                .post("/customers").
-                then()
+                .post("/customers")
+                .then()
                 .statusCode(201)
                 .body("id",notNullValue())
                 .body("firstName",equalTo(testCustomer.getFirstName()))
@@ -128,8 +121,8 @@ public class CustomerRestServiceIntegrationTest {
                 contentType(ContentType.JSON).
                 body(testCustomer2).
                 when()
-                .post("/customers").
-                then()
+               .post("/customers")
+               .then()
                 .statusCode(201)
                 .body("id",notNullValue())
                 .body("firstName",equalTo(testCustomer2.getFirstName()))
@@ -392,25 +385,13 @@ public class CustomerRestServiceIntegrationTest {
                 .statusCode(404);
     }
 
-    // Setup for cascade delete tests
-
-    // 1. Setup Hotel
 
     @Test
     @Order(7)
     @DisplayName("Setup Hotel for Cascade Delete Tests")
-    @Transactional
     void setupHotelForCascadeTests() throws Exception {
-        cascadeTestHotel = new Hotel();
-        cascadeTestHotel.setName("Cascade Test Hotel");
-        cascadeTestHotel.setPhoneNumber("01999999999");
-        cascadeTestHotel.setPostcode("NE17RU");
-
-        // Persist the hotel
-        Hotel createdHotel = hotelService.create(cascadeTestHotel);
-        cascadeTestHotelId = createdHotel.getId();
-        assertNotNull(cascadeTestHotelId, "Cascade test hotel ID should not be null after creation.");
-
+        cascadeTestHotel = TestUtils.createHotel("Cascade Test Hotel","01999999999","NE11NE");
+        cascadeTestHotelId = cascadeTestHotel.getId();
         // Setup future dates for bookings
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_MONTH, 10);
@@ -423,21 +404,11 @@ public class CustomerRestServiceIntegrationTest {
     @Test
     @Order(8)
     @DisplayName("Setup Bookings for Cascade Delete Tests")
-    @Transactional
     void setupBookingsForCascadeTests() throws Exception {
-        cascadeBookingPayload1 = new BookingRequestDto();
-        cascadeBookingPayload1.setCustomerId(createdCustomerId);
-        cascadeBookingPayload1.setHotelId(cascadeTestHotelId);
-        cascadeBookingPayload1.setBookingDate(cascadeFutureDate);
-
-        cascadeBookingPayload2 = new BookingRequestDto();
-        cascadeBookingPayload2.setCustomerId(createdCustomerId);
-        cascadeBookingPayload2.setHotelId(cascadeTestHotelId);
-        cascadeBookingPayload2.setBookingDate(cascadeFutureDate2);
 
         // Persists the bookings
-        cascadeBookingId1 = bookingService.createFromRequest(cascadeBookingPayload1).getId();
-        cascadeBookingId2 = bookingService.createFromRequest(cascadeBookingPayload2).getId();
+        cascadeBookingId1 = TestUtils.createBooking(createdCustomerId,cascadeTestHotelId,cascadeFutureDate).getId();
+        cascadeBookingId2 = TestUtils.createBooking(createdCustomerId,cascadeTestHotelId,cascadeFutureDate2).getId();
 
         assertNotNull(cascadeBookingId1, "Cascade booking ID 1 should not be null after creation.");
         assertNotNull(cascadeBookingId2, "Cascade booking ID 2 should not be null after creation.");

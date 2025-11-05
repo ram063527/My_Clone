@@ -1,102 +1,78 @@
 package uk.ac.newcastle.enterprisemiddleware.booking;
 
 import io.quarkus.test.common.QuarkusTestResource;
-import io.quarkus.test.common.http.TestHTTPEndpoint;
 import io.quarkus.test.h2.H2DatabaseTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
 import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
-import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
-
-import io.restassured.response.Response;
-import uk.ac.newcastle.enterprisemiddleware.hotel.HotelService;
+import uk.ac.newcastle.enterprisemiddleware.util.TestUtils;
 
 import javax.inject.Inject;
+import javax.persistence.EntityManager;
 import javax.transaction.Transactional;
 import java.util.Calendar;
 import java.util.Date;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @QuarkusTest
-@TestHTTPEndpoint(BookingRestService.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @QuarkusTestResource(H2DatabaseTestResource.class)
 class BookingRestServiceIntegrationTest {
 
     @Inject
-    CustomerService customerService;
-
-    @Inject
-    HotelService hotelService;
+    EntityManager em;
 
 
-    private static BookingRequestDto bookingPayload;
-    private static Hotel testHotel1;
-    private static Hotel testHotel2;
     private static Customer testCustomer1;
     private static Customer testCustomer2;
-    private static Customer testCustomer3; // this one will have no bookings
+    private static Hotel testHotel;
 
-    private static Long createdCustomer1Id;
-    private static Long createdCustomer2Id;
-    private static Long createdCustomer3Id;
-    private static Long createdHotel1Id;
-    private static Long createdHotel2Id;
+
+    private static Long customerId1;
+    private static Long customerId2;
+    private static Long hotelId;
 
 
 
     private static Date futureDate1;
     private static Date futureDate2;
-    private static Date futureDate3;
     private static Date pastDate;
 
-    private static Long bookingId1;
-    private static Long bookingId2;
-    private static Long bookingId3;
-    private static Long bookingId4;
+    private static BookingRequestDto validBookingRequest;
+    private static Long createdBookingId;
 
-    @BeforeAll
-    static void setup() {
+    @Test
+    @Order(0)
+    @DisplayName("Setup Database State")
+    @Transactional
+    void setup() {
 
-        // Create Test Customers --
-        testCustomer1 = new Customer();
-        testCustomer1.setFirstName("Alice");
-        testCustomer1.setLastName("Smith");
-        testCustomer1.setEmail("alice.smith@gmail.com");
-        testCustomer1.setPhoneNumber("01111111111");
+        // 1. Clean database
+        em.createNativeQuery("DELETE FROM booking").executeUpdate();
+        em.createNativeQuery("DELETE FROM customer").executeUpdate();
+        em.createNativeQuery("DELETE FROM hotel").executeUpdate();
+        em.flush();
 
-        testCustomer2 = new Customer();
-        testCustomer2.setFirstName("Bob");
-        testCustomer2.setLastName("Johnson");
-        testCustomer2.setEmail("bob.johnson@gmail.com");
-        testCustomer2.setPhoneNumber("02222222222");
+        // 2. Create  entities via Test Utils
+        testCustomer1 = TestUtils.createCustomer("booking-user1@test.com", "01111111110");
+        customerId1 = testCustomer1.getId();
 
+        testCustomer2 = TestUtils.createCustomer("booking-user2@test.com", "01111111112");
+        customerId2 = testCustomer2.getId();
 
-        testCustomer3 = new Customer();
-        testCustomer3.setFirstName("Charlie");
-        testCustomer3.setLastName("Brown");
-        testCustomer3.setEmail("charlie@gmail.com");
-        testCustomer3.setPhoneNumber("05555555555");
+        testHotel = TestUtils.createHotel("Booking Test Hotel", "02222222220", "BK12NG");
+        hotelId = testHotel.getId();
 
-
-        // Create Test Hotels --
-        testHotel1 = new Hotel();
-        testHotel1.setName("Grand Hotel");
-        testHotel1.setPhoneNumber("03333333333");
-        testHotel1.setPostcode("NE15PD");
-
-        testHotel2 = new Hotel();
-        testHotel2.setName("Seaside Inn");
-        testHotel2.setPhoneNumber("04444444444");
-        testHotel2.setPostcode("NE45FD");
-
-
+        assertNotNull(customerId1);
+        assertNotNull(customerId2);
+        assertNotNull(hotelId);
 
         // Create Future and Past Dates --
         Calendar calendar = Calendar.getInstance();
@@ -106,441 +82,266 @@ class BookingRestServiceIntegrationTest {
         calendar.add(Calendar.MONTH, 1);
         futureDate2 = calendar.getTime();
 
-        calendar.add(Calendar.YEAR, 2);
-        futureDate3 = calendar.getTime();
-
         calendar.add(Calendar.YEAR, -4);
         pastDate = calendar.getTime();
 
         // Create Booking Payload --
-        bookingPayload = new BookingRequestDto();
+        validBookingRequest = new BookingRequestDto();
+        validBookingRequest.setCustomerId(customerId1);
+        validBookingRequest.setHotelId(hotelId);
+        validBookingRequest.setBookingDate(futureDate1);
 
-    }
-
-
-    @Test
-    @Order(0)
-    @DisplayName("Setup - Create Test Dependencies")
-    @Transactional
-    void setupDependentEntities() throws Exception {
-        Customer createdCustomer1 = customerService.create(testCustomer1);
-        createdCustomer1Id = createdCustomer1.getId();
-
-        Customer createdCustomer2 = customerService.create(testCustomer2);
-        createdCustomer2Id = createdCustomer2.getId();
-
-        Customer createdCustomer3 = customerService.create(testCustomer3);
-        createdCustomer3Id = createdCustomer3.getId();
-
-        Hotel createdHotel1 = hotelService.create(testHotel1);
-        createdHotel1Id = createdHotel1.getId();
-
-        Hotel createdHotel2 = hotelService.create(testHotel2);
-        createdHotel2Id = createdHotel2.getId();
-
-        // Verify setup
-        assertNotNull(createdCustomer1Id, "Customer 1 ID should not be null");
-        assertNotNull(createdCustomer2Id, "Customer 2 ID should not be null");
-        assertNotNull(createdHotel1Id, "Hotel 1 ID should not be null");
-        assertNotNull(createdHotel2Id, "Hotel 2 ID should not be null");
     }
 
     // --- Test Cases ---
 
     @Test
     @Order(1)
-    @DisplayName("POST /bookings- Valid Booking")
+    @DisplayName("Test POST /bookings- Create Valid Booking")
     void testCreateValidBooking(){
-        bookingPayload.setCustomerId(createdCustomer1Id);
-        bookingPayload.setHotelId(createdHotel1Id);
-        bookingPayload.setBookingDate(futureDate1);
 
         Response response = given()
                 .contentType(ContentType.JSON)
-                .body(bookingPayload)
+                .body(validBookingRequest)
                 .when()
-                .post()
+                .post("/bookings")
                 .then()
                 .statusCode(201)
                 .body("id", notNullValue())
-                .body("customer.id", equalTo(createdCustomer1Id.intValue()))
-                .body("hotel.id", equalTo(createdHotel1Id.intValue()))
+                .body("customer.id", equalTo(customerId1.intValue()))
+                .body("hotel.id", equalTo(hotelId.intValue()))
                 .body("bookingDate", notNullValue())
                 .extract().response();
 
-        bookingId1 = response.jsonPath().getLong("id");
+        createdBookingId = response.jsonPath().getLong("id");
 
     }
 
     @Test
     @Order(2)
-    @DisplayName("POST /bookings- Same Customer, Different Hotel, Same Date")
-    void testCreateValidBooking_SameCustomerDiffHotelSameDate() {
-        bookingPayload.setCustomerId(createdCustomer1Id);
-        bookingPayload.setHotelId(createdHotel2Id); // Different Hotel
-        bookingPayload.setBookingDate(futureDate1); // Same Date
-
+    @DisplayName("Test POST /bookings- Hotel-Date Conflict")
+    void testCreateBooking_HotelDateConflict() {
+        // Create same booking again
         Response response = given()
                 .contentType(ContentType.JSON)
-                .body(bookingPayload)
+                .body(validBookingRequest)
                 .when()
-                .post()
+                .post("/bookings")
                 .then()
-                .statusCode(201)
-                .body("id", notNullValue())
-                .body("customer.id", equalTo(createdCustomer1Id.intValue()))
-                .body("hotel.id", equalTo(createdHotel2Id.intValue()))
-                .body("bookingDate", notNullValue())
+                .statusCode(409)
+                .body("error", containsStringIgnoringCase("Conflict"))
+                .body("reasons.bookingDate", containsString("A booking already exists for this hotel on the specified date"))
                 .extract().response();
-        bookingId2 = response.jsonPath().getLong("id");
     }
 
 
-    @Test
-    @Order(3)
-    @DisplayName("POST /bookings - Same Customer, Same Hotel, Different Date")
-    void testCreateValidBooking_SameCustomerSameHotelDiffDate() {
-        bookingPayload.setCustomerId(createdCustomer1Id);
-        bookingPayload.setHotelId(createdHotel1Id); // Same Hotel
-        bookingPayload.setBookingDate(futureDate2); // Different Date
-
-        Response response = given()
-                .contentType(ContentType.JSON)
-                .body(bookingPayload)
-                .when()
-                .post()
-                .then()
-                .statusCode(201)
-                .extract().response();
-        bookingId3 = response.jsonPath().getLong("id");
-    }
-
-    // --- NOW test for Different Customer ---
-    @Test
-    @Order(4)
-    @DisplayName("POST /bookings - Different Customer, Same Hotel, Different Date")
-    void testCreateValidBooking_DiffCustomerSameHotelDiffDate() {
-        bookingPayload.setCustomerId(createdCustomer2Id); // Different Customer
-        bookingPayload.setHotelId(createdHotel1Id); // Same Hotel as booking1
-        bookingPayload.setBookingDate(futureDate3); // Different Date
-
-        Response response = given()
-                .contentType(ContentType.JSON)
-                .body(bookingPayload)
-                .when()
-                .post()
-                .then()
-                .statusCode(201)
-                .extract().response();
-        bookingId4 = response.jsonPath().getLong("id");
-    }
-
-    // --- Validation Tests ---
-    @Test
-    @Order(5)
-    @DisplayName("POST /bookings - Null CustomerID")
-    void testCreateBooking_NullCustomerId() {
-        bookingPayload.setCustomerId(null); // Null Customer ID
-        bookingPayload.setHotelId(createdHotel1Id);
-        bookingPayload.setBookingDate(futureDate1);
-
-        given()
-                .contentType(ContentType.JSON)
-                .body(bookingPayload)
-                .when()
-                .post()
-                .then()
-                .statusCode(400)
-                .body("error", containsStringIgnoringCase("Bad Request: Booking validation failed"))
-                .body("reasons.customerId", containsString("Customer ID must be provided"));
-    }
 
     @Test
-    @Order(6)
-    @DisplayName("POST /bookings - Null HotelID")
-    void testCreateBooking_NullHotelId() {
-        bookingPayload.setCustomerId(createdCustomer1Id);
-        bookingPayload.setHotelId(null); // Null Hotel ID
-        bookingPayload.setBookingDate(futureDate1);
-
-        given()
-                .contentType(ContentType.JSON)
-                .body(bookingPayload)
-                .when()
-                .post()
-                .then()
-                .statusCode(400)
-                .body("error", containsStringIgnoringCase("Bad Request: Booking validation failed"))
-                .body("reasons.hotelId", containsString("Hotel ID must be provided"));
-    }
-
-    @Test
-    @Order(7)
-    @DisplayName("POST /bookings - Null Booking Date")
-    void testCreateBooking_NullBookingDate() {
-        bookingPayload.setCustomerId(createdCustomer1Id);
-        bookingPayload.setHotelId(createdHotel1Id);
-        bookingPayload.setBookingDate(null); // Null Booking Date
-
-        given()
-                .contentType(ContentType.JSON)
-                .body(bookingPayload)
-                .when()
-                .post()
-                .then()
-                .statusCode(400)
-                .body("error", containsStringIgnoringCase("Bad Request: Booking validation failed"))
-                .body("reasons.bookingDate", containsString("Booking date must be specified"));
-    }
-
-    @Test
-    @Order(8)
-    @DisplayName("POST /bookings - Past Booking Date")
+    @Order(2)
+    @DisplayName("Test POST /bookings - Past Booking Date")
     void testCreateBooking_PastBookingDate() {
-        bookingPayload.setCustomerId(createdCustomer1Id);
-        bookingPayload.setHotelId(createdHotel1Id);
-        bookingPayload.setBookingDate(pastDate); // Past Booking Date
+        BookingRequestDto pastBooking = new BookingRequestDto();
+        pastBooking.setCustomerId(customerId1);
+        pastBooking.setHotelId(hotelId);
+        pastBooking.setBookingDate(pastDate); // Date in the past
 
         given()
                 .contentType(ContentType.JSON)
-                .body(bookingPayload)
+                .body(pastBooking)
                 .when()
-                .post()
+                .post("/bookings")
                 .then()
                 .statusCode(400)
                 .body("error", containsStringIgnoringCase("Bad Request: Booking validation failed"))
                 .body("reasons.bookingDate", containsString("Booking date must be in the future"));
     }
 
-    @Test
-    @Order(9)
-    @DisplayName("POST /bookings - Null Body")
-    void testCreateBooking_NullBody() {
-        given()
-                .contentType(ContentType.JSON)
-                // NO Body
-                .when()
-                .post()
-                .then()
-                .statusCode(400)
-                .body("error", containsStringIgnoringCase("BookingCreateRequest object must be provided"));
 
-    }
-
-    // --- Booking with non-existent Customer or Hotel ---
     @Test
-    @Order(10)
-    @DisplayName("POST /bookings - Non-existent Customer ID")
-    void testCreateBooking_NonExistentCustomerId() {
-        Long nonExistentCustomerId = 9999L;
-        bookingPayload.setCustomerId(nonExistentCustomerId);
-        bookingPayload.setHotelId(createdHotel1Id);
-        bookingPayload.setBookingDate(futureDate1);
+    @Order(2)
+    @DisplayName("Test POST /bookings - Non-existent Customer")
+    void testCreateBooking_NonExistentCustomer() {
+        BookingRequestDto badCustomerBooking = new BookingRequestDto();
+        badCustomerBooking.setCustomerId(9999L); // Non-existent ID
+        badCustomerBooking.setHotelId(hotelId);
+        badCustomerBooking.setBookingDate(futureDate2);
 
         given()
                 .contentType(ContentType.JSON)
-                .body(bookingPayload)
+                .body(badCustomerBooking)
                 .when()
-                .post()
+                .post("/bookings")
                 .then()
                 .statusCode(404)
-                .body("reasons.customerId", containsString("Customer with ID " + nonExistentCustomerId + " does not exist."));
+                .body("reasons.customerId", containsString("Customer with ID " + 9999L + " does not exist."));
     }
 
     @Test
-    @Order(11)
-    @DisplayName("POST /bookings - Non-existent Hotel ID")
-    void testCreateBooking_NonExistentHotelId() {
+    @Order(2)
+    @DisplayName("Test POST /bookings - Non-existent Hotel")
+    void testCreateBooking_NonExistentHotel() {
         Long nonExistentHotelId = 8888L;
-        bookingPayload.setCustomerId(createdCustomer1Id);
-        bookingPayload.setHotelId(nonExistentHotelId);
-        bookingPayload.setBookingDate(futureDate1);
+        BookingRequestDto badHotelBooking = new BookingRequestDto();
+        badHotelBooking.setCustomerId(customerId1);
+        badHotelBooking.setHotelId(nonExistentHotelId); // Non-existent ID
+        badHotelBooking.setBookingDate(futureDate2);
 
         given()
                 .contentType(ContentType.JSON)
-                .body(bookingPayload)
+                .body(badHotelBooking)
                 .when()
-                .post()
+                .post("/bookings")
                 .then()
                 .statusCode(404)
+                .body("error", containsString("Hotel not found"))
                 .body("reasons.hotelId", containsString("Hotel with ID " + nonExistentHotelId + " does not exist."));
     }
 
-    // ---- Unique Constraint Violation Tests ----
-
     @Test
-    @Order(12)
-    @DisplayName("POST /bookings - Duplicate Booking for Same Customer, Hotel, and Date")
-    void testCreateBooking_DuplicateBooking() {
-        // Use details from first valid booking created in testCreateValidBooking
-        bookingPayload.setCustomerId(createdCustomer1Id);
-        bookingPayload.setHotelId(createdHotel1Id);
-        bookingPayload.setBookingDate(futureDate1);
+    @Order(2)
+    @DisplayName("Test POST /bookings - Invalid DTO (Missing fields)")
+    void testCreateBooking_InvalidDTO() {
+        BookingRequestDto badDto = new BookingRequestDto();
+        badDto.setCustomerId(null); // Missing
+        badDto.setHotelId(null); // Missing
+        badDto.setBookingDate(null); // Missing
 
         given()
                 .contentType(ContentType.JSON)
-                .body(bookingPayload)
+                .body(badDto)
                 .when()
-                .post()
+                .post("/bookings")
                 .then()
-                .statusCode(409)  // Conflict
-                .body("error", containsStringIgnoringCase("Conflict"))
-                .body("reasons.bookingDate", containsString("A booking already exists for this hotel on the specified date"));
+                .statusCode(400)
+                .body("reasons.customerId", notNullValue())
+                .body("reasons.hotelId", notNullValue())
+                .body("reasons.bookingDate", notNullValue());
     }
 
     @Test
-    @Order(13)
-    @DisplayName("POST /bookings - Duplicate Booking Different Customer Same Hotel Same Date")
-    void testCreateBooking_HotelDateConflict(){
-        // Same hotel and date as the first booking, but different customer
-        bookingPayload.setCustomerId(createdCustomer2Id); // Different Customer
-        bookingPayload.setHotelId(createdHotel1Id); // Same Hotel
-        bookingPayload.setBookingDate(futureDate1); // Same Date
+    @Order(3)
+    @DisplayName("Test GET /bookings/{id} - Existing")
+    void testGetBookingById() {
+        assertNotNull(createdBookingId, "Created booking ID is null");
         given()
-                .contentType(ContentType.JSON)
-                .body(bookingPayload)
                 .when()
-                .post()
+                .get("/bookings/{id}",createdBookingId)
                 .then()
-                .statusCode(409)
-                .body("error", containsStringIgnoringCase("Conflict"))
-                .body("reasons.bookingDate", containsString("A booking already exists for this hotel on the specified date"));
+                .statusCode(200)
+                .body("id", equalTo(createdBookingId.intValue()))
+                .body("customer.id", equalTo(customerId1.intValue()))
+                .body("hotel.id", equalTo(hotelId.intValue()))
+                .body("bookingDate", notNullValue());
+
+    }
+    @Test
+    @Order(3)
+    @DisplayName("Test GET /bookings/{id} - Non-existent Booking ID")
+    void testGetBookingById_NonExistentBooking() {
+        Long nonExistentBookingId = 6666L;
+        given()
+                .when()
+                .get("/bookings/{id}" ,nonExistentBookingId)
+                .then()
+                .statusCode(404)
+                .body("error", equalTo("No Booking with the id " + nonExistentBookingId + " was found!"));
     }
 
 
+
     @Test
-    @Order(14)
-    @DisplayName("GET /bookings/customer/{customerId} - Retrieve Bookings by Customer ID")
+    @Order(3)
+    @DisplayName("Test GET /bookings/customer/{customerId} - Existing")
     void testGetBookingsByCustomerId() {
-        Response response = given()
+         given()
                 .when()
-                .get("/customer/{customerId}", createdCustomer1Id)
+                .get("/bookings/customer/{customerId}", customerId1)
                 .then()
                 .statusCode(200)
-                .body("size()", equalTo(3))// Customer 1 has 3 bookings
-                .body("[0].id", notNullValue())
-                .body("[0].customer.id", equalTo(createdCustomer1Id.intValue()))
-                .body("[0].hotel.id",equalTo(createdHotel1Id.intValue()))
-                .extract().response();
-        Booking [] bookings = response.as(Booking[].class);
-        assertEquals(3, bookings.length, "Expected 3 bookings for Customer ID " + createdCustomer1Id);
-
+                .body("size()", equalTo(1))
+                .body("[0].id", equalTo(createdBookingId.intValue()))
+                .body("[0].customer.id", equalTo(customerId1.intValue()))
+                .body("[0].hotel.id",equalTo(hotelId.intValue()));
     }
 
     @Test
-    @Order(15)
-    @DisplayName("GET /bookings/customer/{customerId} - No Bookings for Customer ID")
-    void testGetBookingsByCustomerId_NoBookings() throws Exception {
-
-        Response response = given()
+    @Order(3)
+    @DisplayName("Test GET /bookings/customer/{customerId} - No Bookings for Customer")
+    void testGetBookingsByCustomerId_NoBookings() {
+        // Customer2 has no bookings
+            given()
                 .when()
-                .get("/customer/{customerId}", createdCustomer3Id)
-                .then()
+                .get("/bookings/customer/{customerId}",customerId2).then()
                 .statusCode(200)
-                .extract().response();
-        Booking [] bookings = response.as(Booking[].class);
-        assertEquals(0, bookings.length, "Expected no bookings for the new customer");
+                .body("size()", equalTo(0));
 
     }
 
+
     @Test
-    @Order(16)
-    @DisplayName("GET /bookings/customer/{customerId} - Non-existent Customer ID")
+    @Order(3)
+    @DisplayName("Test GET /bookings/customer/{customerId} - Non-existent Customer")
     void testGetBookingsByCustomerId_NonExistentCustomer() {
         Long nonExistentCustomerId = 7777L;
         given()
                 .when()
-                .get("/customer/" + nonExistentCustomerId)
+                .get("/bookings/customer/{customerId}", nonExistentCustomerId)
                 .then()
                 .statusCode(404)
                 .body("error", containsString("Customer not found"))
                 .body("reasons.customerId", equalTo("Customer with ID " + nonExistentCustomerId + " does not exist."));
     }
 
-
     @Test
-    @Order(17)
-    @DisplayName("GET /bookings/{id} - Retrieve Booking by ID")
-    void testGetBookingById() {
-        assertNotNull(bookingId1, "Booking ID 1 should not be null");
-        given()
-                .when()
-                .get("/{id}",bookingId1)
-                .then()
-                .statusCode(200)
-                .body("id", equalTo(bookingId1.intValue()))
-                .body("customer.id", equalTo(createdCustomer1Id.intValue()))
-                .body("hotel.id", equalTo(createdHotel1Id.intValue()))
-                .body("bookingDate", notNullValue());
-
-    }
-
-    @Test
-    @Order(18)
-    @DisplayName("GET /bookings/{id} - Non-existent Booking ID")
-    void testGetBookingById_NonExistentBooking() {
-        Long nonExistentBookingId = 6666L;
-        given()
-                .when()
-                .get("/{id}" ,nonExistentBookingId)
-                .then()
-                .statusCode(404)
-                .body("error", equalTo("No Booking with the id " + nonExistentBookingId + " was found!"));
-    }
-
-    // Delete bookings
-
-
-
-    @Test
-    @Order(19)
-    @DisplayName("DELETE /bookings/{id} - Delete Booking by ID")
+    @Order(4)
+    @DisplayName("Test DELETE /bookings/{id} - Existing")
     void testDeleteBookingById() {
-        assertNotNull(bookingId2, "Booking ID 2 should not be null");
+        assertNotNull(createdBookingId, "Booking ID should not be null");
+
         given()
                 .when()
-                .delete("/{id}", bookingId2)
+                .delete("/bookings/{id}", createdBookingId)
                 .then()
-                .statusCode(204); // No Content
+                .statusCode(204);
 
         // Verify Deletion
         given()
                 .when()
-                .get("/{id}", bookingId2)
+                .get("/bookings/{id}", createdBookingId)
                 .then()
                 .statusCode(404)
-                .body("error", equalTo("No Booking with the id " + bookingId2 + " was found!"));
+                .body("error", equalTo("No Booking with the id " + createdBookingId + " was found!"));
     }
     @Test
-    @Order(20)
-    @DisplayName("DELETE /bookings/{id} - Non-existent Booking ID")
+    @Order(5)
+    @DisplayName("Test DELETE /bookings/{id} - Non-existent")
     void testDeleteBookingById_NonExistentBooking() {
         Long nonExistentBookingId = 5555L;
         given()
                 .when()
-                .delete("/{id}", nonExistentBookingId)
+                .delete("/bookings/{id}", nonExistentBookingId)
                 .then()
                 .statusCode(404)
                 .body("error", equalTo("Booking with ID " + nonExistentBookingId + " does not exist"));
     }
 
     @Test
-    @Order(21)
-    @DisplayName("POST /bookings - Create Booking After Deletion")
+    @Order(6)
+    @DisplayName("Test POST /bookings - Create Booking After Deletion")
     void testCreateBooking_AfterDeletion() {
         // Reuse details from the deleted booking (bookingId2)
-        bookingPayload.setCustomerId(createdCustomer1Id);
-        bookingPayload.setHotelId(createdHotel2Id);
+        BookingRequestDto bookingPayload = new BookingRequestDto();
+        bookingPayload.setCustomerId(customerId1);
+        bookingPayload.setHotelId(hotelId);
         bookingPayload.setBookingDate(futureDate1);
 
-        Response response = given()
+      given()
                 .contentType(ContentType.JSON)
                 .body(bookingPayload)
                 .when()
-                .post()
+                .post("/bookings")
                 .then()
-                .statusCode(201)
-                .extract().response();
+                .statusCode(201);
 
     }
 

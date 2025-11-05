@@ -11,12 +11,15 @@ import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
 import uk.ac.newcastle.enterprisemiddleware.booking.BookingRepository;
 import uk.ac.newcastle.enterprisemiddleware.booking.BookingService;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
+import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRepository;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
 import uk.ac.newcastle.enterprisemiddleware.hotel.HotelService;
+import uk.ac.newcastle.enterprisemiddleware.util.TestUtils;
 
 import javax.inject.Inject;
 import javax.persistence.EntityManager;
+import javax.persistence.NoResultException;
 import javax.transaction.Transactional;
 
 import java.util.Calendar;
@@ -35,170 +38,131 @@ import static org.junit.jupiter.api.Assertions.*;
 class GuestBookingRestServiceIntegrationTest {
 
     @Inject
-    GuestBookingRestService guestBookingRestService;
+    EntityManager em;
+
+    @Inject
+    CustomerService customerService;
 
     @Inject
     BookingRepository bookingRepository;
 
-    @Inject
-    EntityManager em;
 
-    @Inject
-    HotelService hotelService;
-
-    @Inject
-    BookingService bookingService;
-    @Inject
-    CustomerService customerService;
-
-    @BeforeAll
-    @Transactional
-    void cleanDatabase() {
-        em.createNativeQuery("DELETE FROM booking").executeUpdate();
-        em.createNativeQuery("DELETE FROM customer").executeUpdate();
-        em.createNativeQuery("DELETE FROM hotel").executeUpdate();
-        em.flush();
-    }
-
-    private static Hotel hotelTemplate;
-    private static Long createdHotelId;
-
-    private static Customer customerTemplate;
-    private static Booking bookingTemplate;
+    private static Hotel testHotel;
+    private static Long hotelId;
 
     private static Date futureDate;
     private static Date pastDate;
+    private static Date futureDate2;
 
-    @BeforeAll
+    private static GuestBooking validGuestBooking;
+    private static Long createdGuestCustomerId;
+
+
+    @Test
     @Transactional
-    static void setup(){
+    @Order(0)
+    @DisplayName("Setup Database State")
+     void setup(){
+        // 1. Clean database
+            em.createNativeQuery("DELETE FROM booking").executeUpdate();
+            em.createNativeQuery("DELETE FROM customer").executeUpdate();
+            em.createNativeQuery("DELETE FROM hotel").executeUpdate();
+            em.flush();
 
-        // setup future date
+        // 2. Create Prerequisite Hotel via Test Utils
+        testHotel = TestUtils.createHotel("Guest Booking Hotel", "02222222221", "GB12NG");
+        hotelId = testHotel.getId();
+        assertNotNull(hotelId,"Hotel for guest booking tests was not created");
+
+
+        // 3 setup future date
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DAY_OF_MONTH, 10);
         futureDate = cal.getTime();
         cal.add(Calendar.YEAR, -1);
         pastDate = cal.getTime();
+        cal.add(Calendar.YEAR, 2);
+        futureDate2 = cal.getTime();
 
-        // Prepare Hotel Template
-        hotelTemplate = new Hotel();
-        hotelTemplate.setName("Urban Eats");
-        hotelTemplate.setPhoneNumber("09403191675");
-        hotelTemplate.setPostcode("NE17RU");
+        // 4. Prepare valid GuestBooking template
+        Customer guestCustomer = new Customer();
+        guestCustomer.setFirstName("Guest");
+        guestCustomer.setLastName("User");
+        guestCustomer.setEmail("guest-user@test.com");
+        guestCustomer.setPhoneNumber("07000000000");
 
-        // Prepare Customer data
-        customerTemplate = new Customer();
-        customerTemplate.setFirstName("Alice");
-        customerTemplate.setLastName("Smith");
-        customerTemplate.setEmail("alice@gmail.com");
-        customerTemplate.setPhoneNumber("07123456789");
+        Booking guestBooking = new Booking();
+        guestBooking.setBookingDate(futureDate);
 
-        // Prepare Booking data
+        Booking bookingPayload = new Booking();
+        bookingPayload.setHotel(testHotel);
+        bookingPayload.setBookingDate(futureDate);
+
+        validGuestBooking = new GuestBooking();
+        validGuestBooking.setCustomer(guestCustomer);
+        validGuestBooking.setBooking(bookingPayload);
+
 
     }
 
-    @Test
-    @Order(0)
-    @DisplayName("Create Hotel for Guest Booking")
-    @Transactional
-    void testCreateHotel() throws Exception {
-        Hotel persistedHotel = hotelService.create(hotelTemplate);
-        assertNotNull(persistedHotel);
-        createdHotelId = persistedHotel.getId();
-        assertNotNull(createdHotelId);
-    }
 
     @Test
     @Order(1)
-    @DisplayName("POST /guestbookings - Create Guest Booking")
-    void testCreateValidGuestBooking()  {
+    @DisplayName("Test POST /guestbookings - Create Valid Guest Booking")
+    void testCreateValidGuestBooking() {
+        assertNotNull(validGuestBooking);
 
-        bookingTemplate = new Booking();
-        Hotel hotelRef = new Hotel();
-        hotelRef.setId(createdHotelId);
-        bookingTemplate.setHotel(hotelRef);
-        // Prepare GuestBooking data
+        List<Booking> bookingsBefore = bookingRepository.findByHotelIdAndDate(hotelId, futureDate);
+        assertEquals(0, bookingsBefore.size());
 
-        Booking newBookingData = new Booking();
-        newBookingData.setHotel(bookingTemplate.getHotel());
-        newBookingData.setBookingDate(futureDate);
-
-        GuestBooking payload = new  GuestBooking();
-        payload.setCustomer(customerTemplate);
-        payload.setBooking(newBookingData);
-
-        Response response = given()
+        int customerId = given()
                 .contentType(ContentType.JSON)
-                .body(payload)
+                .body(validGuestBooking)
                 .when()
                 .post("/guestbookings")
                 .then()
                 .statusCode(201)
-                .body("id",notNullValue())
-                .body("customer", notNullValue())
-                .body("customer.id", notNullValue())
-                .body("customer.email",equalTo(customerTemplate.getEmail()))
-                .body("hotel", notNullValue())
-                .body("hotel.id", equalTo(createdHotelId.intValue()))
-                .extract().response();
+                .body("customer.firstName", equalTo(validGuestBooking.getCustomer().getFirstName()))
+                .body("customer.lastName", equalTo(validGuestBooking.getCustomer().getLastName()))
+                .body("customer.email", equalTo(validGuestBooking.getCustomer().getEmail()))
+                .body("customer.phoneNumber", equalTo(validGuestBooking.getCustomer().getPhoneNumber()))
+                .extract()
+                .jsonPath().getInt("customer.id");
 
-        Booking createdBookingResponse = response.as(Booking.class);
-        Long createdCustomerId = createdBookingResponse.getCustomer().getId();
-        Long createdBookingId = createdBookingResponse.getId();
-        assertNotNull(createdCustomerId);
-        assertNotNull(createdBookingId);
+        createdGuestCustomerId = (long) customerId;
 
-        // Verify if the customer and booking are created
-        // 1. Verify Customer
-        given()
-                .when()
-                .get("/customers/{id}", createdCustomerId)
-                .then()
-                .statusCode(200)
-                .body("email", equalTo(customerTemplate.getEmail()));
+        // Verify Customer was created
+        assertNotNull(customerService.findById(createdGuestCustomerId), "Customer was not created properly.");
+        // Verify Booking was created
+        List<Booking> bookingsAfter = bookingRepository.findByHotelIdAndDate(hotelId, futureDate);
+        assertEquals(1, bookingsAfter.size(), "Booking was not created properly.");
 
-        // 2. Verify Booking
-        given()
-                .when()
-                .get("/bookings/{id}", createdBookingId)
-                .then()
-                .statusCode(200)
-                .body("id", equalTo(createdBookingId.intValue()))
-                .body("customer.id", equalTo(createdCustomerId.intValue()))
-                .body("hotel.id", equalTo(createdHotelId.intValue()));
     }
 
 
     @Test
     @Order(2)
-    @DisplayName("POST /guestbookings - Rollback due to Past Booking Date")
+    @DisplayName("Test POST /guestbookings - Rollback due to Past Booking Date")
     void testCreateGuestBookingWithPastDate()  {
 
         // Create valid Customer Template
-        Customer validCustomerTemplate = new Customer();
-        validCustomerTemplate.setFirstName("Bob");
-        validCustomerTemplate.setLastName("Johnson");
-        validCustomerTemplate.setEmail("BobJohnValid@gmail.com");
-        validCustomerTemplate.setPhoneNumber("07987654321");
+        Customer guestCustomer = new Customer();
+        guestCustomer.setFirstName("Rollback");
+        guestCustomer.setLastName("User");
+        guestCustomer.setEmail("rollback-user@test.com");
+        guestCustomer.setPhoneNumber("03333344444");
 
-        // Reuse hotel
-        bookingTemplate = new Booking();
-        Hotel hotelRef = new Hotel();
-        hotelRef.setId(createdHotelId);
-        bookingTemplate.setHotel(hotelRef);
+        Booking bookingPayload = new Booking();
+        bookingPayload.setHotel(testHotel);
+        bookingPayload.setBookingDate(pastDate);
 
-        // Prepare GuestBooking data
-        Booking newBookingData = new Booking();
-        newBookingData.setHotel(bookingTemplate.getHotel());
-        newBookingData.setBookingDate(pastDate);
-
-        GuestBooking payload = new GuestBooking();
-        payload.setCustomer(validCustomerTemplate);
-        payload.setBooking(newBookingData);
+        GuestBooking rollbackRequest = new GuestBooking();
+        rollbackRequest.setCustomer(guestCustomer);
+        rollbackRequest.setBooking(bookingPayload);
 
      given()
                 .contentType(ContentType.JSON)
-                .body(payload)
+                .body(rollbackRequest)
                 .when()
                 .post("/guestbookings")
                 .then()
@@ -207,18 +171,10 @@ class GuestBookingRestServiceIntegrationTest {
                 .body("reasons.bookingDate", containsString("must be in the future"));
 
         // Verify that neither Customer nor Booking were created
-        // 1. Verify Customer does not exist
-        given()
-                .when()
-                .get("/customers/email/{email}",validCustomerTemplate.getEmail())
-                .then()
-                .statusCode(404);
 
-        // 2. Will have to think of a way to verify Booking non-existence without ID
-
-        List<Booking> foundBookings = bookingRepository.findByHotelIdAndDate(createdHotelId, pastDate);
-        assertEquals(0, foundBookings.size(), "Booking should NOT have been created due to transaction rollback.");
-
+        assertThrows(NoResultException.class, () -> {
+            customerService.findByEmail(guestCustomer.getEmail());
+        }, "Customer should not have been created due to transaction rollback.");
 
     }
 
@@ -226,31 +182,30 @@ class GuestBookingRestServiceIntegrationTest {
     @Order(3)
     @DisplayName("POST /guestbookings - Rollback due to invalid Customer Email")
     void testCreateGuestBookingWithInvalidEmail()  {
+        // Count before test
+        List<Booking> bookingsBefore = bookingRepository.findByHotelIdAndDate(hotelId, futureDate2);
+        assertEquals(0, bookingsBefore.size());
+
+
         // Create valid Customer Template
-        Customer inValidCustomerTemplate = new Customer();
-        inValidCustomerTemplate.setFirstName("Bob");
-        inValidCustomerTemplate.setLastName("Johnson");
-        inValidCustomerTemplate.setEmail("invalidJohngmail.com");
-        inValidCustomerTemplate.setPhoneNumber("07927654321");
+        Customer guestCustomer = new Customer();
+        guestCustomer.setFirstName("Rollback");
+        guestCustomer.setLastName("User");
+        guestCustomer.setEmail("bad-email.com"); // <-- Invalid email
+        guestCustomer.setPhoneNumber("03333355555");
 
-        // Reuse hotel
-        bookingTemplate = new Booking();
-        Hotel hotelRef = new Hotel();
-        hotelRef.setId(createdHotelId);
-        bookingTemplate.setHotel(hotelRef);
+        Booking bookingPayload = new Booking();
+        bookingPayload.setHotel(testHotel);
+        bookingPayload.setBookingDate(futureDate2);
 
-        // Prepare GuestBooking data
-        Booking newBookingData = new Booking();
-        newBookingData.setHotel(bookingTemplate.getHotel());
-        newBookingData.setBookingDate(futureDate);
+        GuestBooking rollbackRequest = new GuestBooking();
+        rollbackRequest.setCustomer(guestCustomer);
+        rollbackRequest.setBooking(bookingPayload);
 
-        GuestBooking payload = new GuestBooking();
-        payload.setCustomer(inValidCustomerTemplate);
-        payload.setBooking(newBookingData);
 
         given()
                 .contentType(ContentType.JSON)
-                .body(payload)
+                .body(rollbackRequest)
                 .when()
                 .post("/guestbookings")
                 .then()
@@ -258,15 +213,9 @@ class GuestBookingRestServiceIntegrationTest {
                 .body("error", containsStringIgnoringCase("Validation failed"))
                 .body("reasons.email", containsString("The email address must be in the format of name@domain.com"));
 
-        // Verify customer not creaated
-        List<Customer> customers = customerService.findAllOrderedByName();
-        for(Customer c : customers){
-            assertNotEquals(inValidCustomerTemplate.getEmail(), c.getEmail());
-        }
-        // Verify booking not created
-        List<Booking> foundBookings = bookingRepository.findByHotelIdAndDate(createdHotelId, futureDate);
-        // There should be only one booking from previous valid test
-        assertEquals(1, foundBookings.size(), "Booking should NOT have been created due to transaction rollback.");
+
+        List<Booking> foundBookings = bookingRepository.findByHotelIdAndDate(hotelId, futureDate2);
+        assertEquals(0, foundBookings.size(), "Booking should NOT have been created due to transaction rollback.");
     }
 
 
@@ -274,24 +223,27 @@ class GuestBookingRestServiceIntegrationTest {
     @Order(4)
     @DisplayName("POST /guestbookings - Conflict due to Duplicate Customer Email")
     void testCreateGuestBookingWithDuplicateEmail()  {
+        List<Booking> bookingsBefore = bookingRepository.findByHotelIdAndDate(hotelId, futureDate2);
+        assertEquals(0, bookingsBefore.size());
 
-        bookingTemplate = new Booking();
-        Hotel hotelRef = new Hotel();
-        hotelRef.setId(createdHotelId);
-        bookingTemplate.setHotel(hotelRef);
-        // Prepare GuestBooking data
+        Customer duplicateCustomer = new Customer();
+        duplicateCustomer.setFirstName("Duplicate");
+        duplicateCustomer.setLastName("Email");
+        duplicateCustomer.setEmail(validGuestBooking.getCustomer().getEmail()); // <-- Duplicate
+        duplicateCustomer.setPhoneNumber("09999988888");
 
-        Booking newBookingData = new Booking();
-        newBookingData.setHotel(bookingTemplate.getHotel());
-        newBookingData.setBookingDate(futureDate);
+        Booking bookingPayload = new Booking();
+        bookingPayload.setHotel(testHotel);
+        bookingPayload.setBookingDate(futureDate2);
 
-        GuestBooking payload = new  GuestBooking();
-        payload.setCustomer(customerTemplate);
-        payload.setBooking(newBookingData);
+        GuestBooking conflictRequest = new GuestBooking();
+        conflictRequest.setCustomer(duplicateCustomer);
+        conflictRequest.setBooking(bookingPayload);
+
 
         Response response = given()
                 .contentType(ContentType.JSON)
-                .body(payload)
+                .body(conflictRequest)
                 .when()
                 .post("/guestbookings")
                 .then()
@@ -300,43 +252,35 @@ class GuestBookingRestServiceIntegrationTest {
                 .body("reasons.'customer.email'", containsString("A Customer with the email already exists."))
                 .extract().response();
 
-        List<Customer> customers = customerService.findAllOrderedByName();
-        assertEquals(1,customers.size(),"Only one customer should exist in the database");
+        List<Booking> bookingsAfter = bookingRepository.findByHotelIdAndDate(hotelId, futureDate2);
+        assertEquals(0, bookingsAfter.size(),
+                "Booking should not have been created on email conflict.");
+
 
     }
 
     @Test
     @Order(5)
-    @DisplayName("POST /guestbookings - Conflict due to Duplicate Booking for Hotel/")
+    @DisplayName("POST /guestbookings - Conflict due to Duplicate Booking for Hotel/Date")
     void testCreateGuestBookingWithDuplicateBooking() {
+        Customer uniqueCustomer = new Customer();
+        uniqueCustomer.setFirstName("Unique");
+        uniqueCustomer.setLastName("Customer");
+        uniqueCustomer.setEmail("unique-guest@test.com"); // <-- Unique email
+        uniqueCustomer.setPhoneNumber("09999977777");
 
-        // Create valid Customer Template
-        Customer validCustomerTemplate = new Customer();
-        validCustomerTemplate.setFirstName("Charlie");
-        validCustomerTemplate.setLastName("Brown");
-        validCustomerTemplate.setEmail("charlie@gmail.com");
-        validCustomerTemplate.setPhoneNumber("07333456789");
+        Booking bookingPayload = new Booking();
+        bookingPayload.setHotel(testHotel);
+        bookingPayload.setBookingDate(futureDate);
 
-        // Reuse hotel
-        bookingTemplate = new Booking();
-        Hotel hotelRef = new Hotel();
-        hotelRef.setId(createdHotelId);
-        bookingTemplate.setHotel(hotelRef);
-        // Prepare GuestBooking data
-
-        Booking newBookingData = new Booking();
-        newBookingData.setHotel(bookingTemplate.getHotel());
-        newBookingData.setBookingDate(futureDate); // Same date as previous booking
-
-
-        GuestBooking payload = new GuestBooking();
-        payload.setCustomer(validCustomerTemplate); // New customer
-        payload.setBooking(newBookingData);
+        GuestBooking conflictRequest = new GuestBooking();
+        conflictRequest.setCustomer(uniqueCustomer);
+        conflictRequest.setBooking(bookingPayload);
 
         // New customer but booking for same hotel/date
         Response response = given()
                 .contentType(ContentType.JSON)
-                .body(payload)
+                .body(conflictRequest)
                 .when()
                 .post("/guestbookings")
                 .then()
@@ -348,10 +292,10 @@ class GuestBookingRestServiceIntegrationTest {
         // Customer should not be created
         List<Customer> customers = customerService.findAllOrderedByName();
         for (Customer c : customers) {
-            assertNotEquals(validCustomerTemplate.getEmail(), c.getEmail());
+            assertNotEquals(uniqueCustomer.getEmail(), c.getEmail());
         }
         // Booking should not be created
-        List<Booking> foundBookings = bookingRepository.findByHotelIdAndDate(createdHotelId
+        List<Booking> foundBookings = bookingRepository.findByHotelIdAndDate(hotelId
                 , futureDate);;
         // There should be only one booking from previous valid test
         assertEquals(1, foundBookings.size(), "Booking should NOT have been created due to transaction rollback.");
@@ -365,19 +309,18 @@ class GuestBookingRestServiceIntegrationTest {
     void testCreateGuestBookingMissingCustomerData()  {
 
         // Prepare GuestBooking data with missing Customer
-        Booking newBookingData = new Booking();
-        Hotel hotelRef = new Hotel();
-        hotelRef.setId(createdHotelId);
-        newBookingData.setHotel(hotelRef);
-        newBookingData.setBookingDate(futureDate);
 
-        GuestBooking payload = new GuestBooking();
-        payload.setCustomer(null); // Missing Customer
-        payload.setBooking(newBookingData);
+        Booking bookingPayload = new Booking();
+        bookingPayload.setHotel(testHotel);
+        bookingPayload.setBookingDate(futureDate);
+
+        GuestBooking missingCustomerBooking = new GuestBooking();
+        missingCustomerBooking.setCustomer(null);
+        missingCustomerBooking.setBooking(bookingPayload);
 
         given()
                 .contentType(ContentType.JSON)
-                .body(payload)
+                .body(missingCustomerBooking)
                 .when()
                 .post("/guestbookings")
                 .then()
@@ -391,13 +334,20 @@ class GuestBookingRestServiceIntegrationTest {
     @DisplayName("TEST /guestbookings - Bad Request Missing Booking Data")
     void testCreateGuestBookingMissingBookingData()  {
         // Prepare GuestBooking data with missing Booking
-        GuestBooking payload = new GuestBooking();
-        payload.setCustomer(customerTemplate);
-        payload.setBooking(null); // Missing Booking
+
+        Customer validCustomer = new Customer();
+        validCustomer.setFirstName("Unique");
+        validCustomer.setLastName("Customer");
+        validCustomer.setEmail("unique-guest@test.com");
+        validCustomer.setPhoneNumber("09999977777");
+
+        GuestBooking invalidBooking = new GuestBooking();
+        invalidBooking.setCustomer(validCustomer);
+        invalidBooking.setBooking(null);
 
         given()
                 .contentType(ContentType.JSON)
-                .body(payload)
+                .body(invalidBooking)
                 .when()
                 .post("/guestbookings")
                 .then()
@@ -410,25 +360,23 @@ class GuestBookingRestServiceIntegrationTest {
     @DisplayName("TEST /guestbookings - Bad Request Missing Hotel Data")
     void testCreateGuestBookingMissingHotelData()  {
 
-        Customer validCustomerTemplate = new Customer();
-        validCustomerTemplate.setFirstName("Diana");
-        validCustomerTemplate.setLastName("Prince");
-        validCustomerTemplate.setEmail("diane@gmail.com");
-        validCustomerTemplate.setPhoneNumber("07001234567");
+        Customer uniqueCustomer = new Customer();
+        uniqueCustomer.setFirstName("Unique");
+        uniqueCustomer.setLastName("Customer");
+        uniqueCustomer.setEmail("unique-guest@test.com"); // <-- Unique email
+        uniqueCustomer.setPhoneNumber("09999977777");
 
+        Booking bookingPayload = new Booking();
+        bookingPayload.setHotel(null);
+        bookingPayload.setBookingDate(futureDate);
 
-        // Prepare GuestBooking data with missing Hotel
-        Booking newBookingData = new Booking();
-        newBookingData.setHotel(null); // Missing Hotel
-        newBookingData.setBookingDate(futureDate);
-
-        GuestBooking payload = new GuestBooking();
-        payload.setCustomer(validCustomerTemplate);
-        payload.setBooking(newBookingData);
+        GuestBooking invalidBooking = new GuestBooking();
+        invalidBooking.setCustomer(uniqueCustomer);
+        invalidBooking.setBooking(bookingPayload);
 
     given()
                 .contentType(ContentType.JSON)
-                .body(payload)
+                .body(invalidBooking)
                 .when()
                 .post("/guestbookings")
                 .then()

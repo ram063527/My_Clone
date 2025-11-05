@@ -107,4 +107,9 @@ public class CustomerRepository {
     }
 
 
+    public int count() {
+        log.info("CustomerRepository.count() - Counting Customers");
+        Long count = em.createQuery("SELECT COUNT(c) FROM Customer c", Long.class).getSingleResult();
+        return count.intValue();
+    }
 }

@@ -50,7 +50,7 @@ public class CustomerService {
      * @return The first Customer with the specified email
      * @throws javax.persistence.NoResultException
      */
-    Customer findByEmail(String email) {
+    public Customer findByEmail(String email) {
         return crud.findByEmail(email);
     }
 
