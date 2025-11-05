@@ -10,6 +10,18 @@ import javax.xml.bind.annotation.XmlRootElement;
 import java.io.Serializable;
 import java.util.Objects;
 
+
+/**
+ * <p>Entity representing an aggregate Travel Agent Booking.</p>
+ *
+ * It links a local {@link Customer} to their local Hotel {@link Booking} and
+ * stores the foreign keys (IDs) for the remote flight and taxi bookings.</p>
+ *
+ * <p>The local hotel booking is linked via a {@link OneToOne} relationship
+ * with full cascade, ensuring that if this aggregate booking is deleted,
+ * the underlying hotel booking is also deleted.</p>
+ *
+ */
 @Entity
 @Table(name = "travel_agent_booking")
 @NamedQuery(name = TravelAgentBooking.FIND_BY_CUSTOMER_ID, query = "SELECT b FROM TravelAgentBooking b WHERE b.customer.id = :customerId ORDER BY b.id ASC")

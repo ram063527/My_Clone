@@ -11,6 +11,14 @@ import javax.validation.ValidationException;
 import java.util.List;
 import java.util.logging.Logger;
 
+/**
+ * <p>Service class for managing {@link Hotel} entities.</p>
+ *
+ * <p>This class provides the business logic for creating, finding,
+ * and deleting hotels, and acts as a bridge between the
+ * {@link HotelRestService} and the {@link HotelRepository}.</p>
+ *
+ * */
 @Dependent // Initiated once per injection, behaves like the one who injects it
 public class HotelService {
 
@@ -63,6 +71,8 @@ public class HotelService {
      * @param hotel The Hotel object to be created
      * @return The Hotel object that has been successfully created
      * @throws ConstraintViolationException If bean validation fails
+     * @throws ValidationException if uniqueness constraints (phone number) fail.
+     * @throws Exception for any other persistence errors.
      */
     public Hotel create(Hotel hotel) throws Exception{
         log.info("HotelService.create() - Creating " + hotel.getName());
@@ -73,6 +83,15 @@ public class HotelService {
         return crud.create(hotel);
     }
 
+    /**
+     * <p>Deletes a Hotel from the database by its ID.</p>
+     * <p>This operation will cascade via JPA to delete all associated bookings.</p>
+     *
+     * @param id The ID of the Hotel to delete.
+     * @return The Hotel object that was deleted.
+     * @throws HotelNotFoundException if no Hotel with that ID is found.
+     * @throws Exception for any other persistence errors.
+     */
     public Hotel delete(Long id) throws Exception{
         log.info("HotelService.delete() - Deleting " + id);
         Hotel hotel = crud.findById(id);

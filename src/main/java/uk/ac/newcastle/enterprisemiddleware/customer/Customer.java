@@ -14,7 +14,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-
+/**
+ * <p>Entity representing a Customer.</p>
+ *
+ * <p>This entity holds information about a user of the booking system.
+ * It has a one-to-many relationship with the {@link Booking} entity.</p>
+ ** @see Booking
+ */
 @Entity
 @NamedQueries({
         @NamedQuery(name = Customer.FIND_ALL, query = "SELECT c FROM Customer c ORDER BY c.lastName ASC, c.firstName ASC"),

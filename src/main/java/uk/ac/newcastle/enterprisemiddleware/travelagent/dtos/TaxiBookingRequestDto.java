@@ -6,6 +6,10 @@ import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.Date;
 
+/**
+ * DTO for taxi booking requests.
+ * Used to transfer data from client to server.
+ */
 public class TaxiBookingRequestDto  implements Serializable {
 
     @NotNull(message = "Booking date must be provided")

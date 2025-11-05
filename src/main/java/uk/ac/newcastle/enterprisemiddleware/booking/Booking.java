@@ -11,6 +11,14 @@ import java.io.Serializable;
 import java.util.Date;
 import java.util.Objects;
 
+/**
+ * <p>Entity class representing a Booking.<p/>
+ *
+ * <p>Bookings are created by Customers for Hotels on a specific date.<p/>
+ *
+ * <p>Bookings are uniquely identified by the combination of hotel and booking date.<p/>
+ *
+ */
 @Entity
 @NamedQuery(name = Booking.FIND_BY_CUSTOMER_ID, query = "SELECT b FROM Booking b WHERE b.customer.id = :customerId ORDER BY b.bookingDate ASC")
 @Table(name = "booking", uniqueConstraints = {

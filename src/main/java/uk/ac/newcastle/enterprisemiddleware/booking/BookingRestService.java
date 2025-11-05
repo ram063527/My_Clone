@@ -27,6 +27,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
+/**
+ * <p>JAX-RS Endpoint for managing {@link Booking} entities.</p>
+ *
+ * <p>Provides RESTful operations to create, retrieve, and delete bookings.</p>
+ *
+ */
 @Path("/bookings")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -107,6 +113,14 @@ public class BookingRestService {
         return Response.ok(booking).build();
     }
 
+    /**
+     * <p>Creates a new Booking from the values provided in the request body.</p>
+     *
+     * <p>Validates the Booking object and then persists it to the database.<p/>
+     *
+     * @param bookingRequest The BookingRequestDto object to be created
+     * @return A Response containing the created Booking
+     */
     @POST
     @Operation(
             summary = "Add a new Booking to the database",

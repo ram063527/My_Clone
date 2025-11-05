@@ -24,6 +24,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
+/**
+ * <p>JAX-RS Endpoint for managing {@link Customer} entities.</p>
+ *
+ * <p>Provides RESTful operations to create, retrieve, and delete customers.</p>
+ *
+ */
+
 @Path("/customers")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -36,6 +43,11 @@ public class CustomerRestService {
     @Inject
     CustomerService service;
 
+    /**
+     * <p>Returns a JSON array of all stored Customers.</p>
+     *
+     * @return A Response containing a JSON array of all Customers
+     */
     @GET
     @Operation(summary = "Fetch all Customers", description = "Returns a JSON array of all stored Customers objects.")
     @APIResponse(responseCode = "200", description = "List of all Customers")
@@ -48,6 +60,11 @@ public class CustomerRestService {
     }
 
 
+    /**
+     * <p>Retrieves a specific Customer by their ID.</p>
+     * @param id The ID of the Customer to retrieve.
+     * @return A Response containing the Customer or 404 if not found.
+     */
     @GET
     @Cache
     @Path("/{id:[0-9]+}")
@@ -75,6 +92,11 @@ public class CustomerRestService {
         return Response.ok(customer).build();
     }
 
+    /**
+     * <p>Retrieves a specific Customer by their email address.</p>
+     * @param email The email of the Customer to retrieve.
+     * @return A Response containing the Customer or 404 if not found.
+     */
 
     @GET
     @Cache
@@ -104,7 +126,12 @@ public class CustomerRestService {
         return Response.ok(customer).build();
     }
 
-
+    /**
+     * <p>Creates a new Customer.</p>
+     * @param customer The Customer object to create.
+     * @return A Response containing the created Customer and a 201 status,
+     * or 400/409 on validation/conflict failure.
+     */
     @POST
     @Operation(
             summary = "Add a new Customer",
@@ -163,6 +190,14 @@ public class CustomerRestService {
     }
 
 
+    /**
+     * <p>Deletes a Customer by their ID.</p>
+     * <p>This operation will cascade and delete all associated {@link uk.ac.newcastle.enterprisemiddleware.booking.Booking}s
+     * for this customer.</p>
+     *
+     * @param id The ID of the Customer to delete.
+     * @return A 204 No Content response on success, or 404 if not found.
+     */
     @DELETE
     @Path("/{id:[0-9]+}")
     @Operation(

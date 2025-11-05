@@ -5,7 +5,13 @@ import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Date;
 
-
+/**
+ * <p>Data Transfer Object (DTO) for creating a new aggregate booking.</p>
+ *
+ * <p>This DTO contains all the necessary information to book a complete trip,
+ * including local hotel details, remote taxi details, and remote flight details.</p>
+ *
+ * */
 public class TravelAgentBookingRequestDto implements Serializable {
 
     private static  final long serialVersionUID = 1L;
@@ -90,3 +96,4 @@ public class TravelAgentBookingRequestDto implements Serializable {
         this.flightDate = flightDate;
     }
 }
+

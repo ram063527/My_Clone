@@ -22,6 +22,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
+/**
+ * <p>JAX-RS Endpoint for managing aggregate {@link TravelAgentBooking}s.</p>
+ *
+ * <p>This service orchestrates bookings across multiple services (local Hotel,
+ * remote Taxi, remote Flight) and provides create, list, and cancel operations
+ * for the aggregate booking.</p>
+ *
+ */
 @Path("/travelagentbookings")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -33,6 +41,13 @@ public class TravelAgentRestService {
 
     @Inject
     TravelAgentBookingService service;
+
+    /**
+     * <p>Retrieves all {@link TravelAgentBooking}s for a specific local Customer ID.</p>
+     *
+     * @param customerId The ID of the local customer.
+     * @return A Response containing a list of aggregate bookings, or 404 if the customer is not found.
+     */
 
     @GET
     @Path("/customers/{customerId:[0-9]+}")
@@ -59,6 +74,13 @@ public class TravelAgentRestService {
         }
     }
 
+    /**
+     * <p>Creates a new aggregate {@link TravelAgentBooking}.</p>
+     *
+     * @param bookingRequestDto The DTO containing details for the hotel, taxi, and flight.
+     * @return A Response containing the created aggregate booking (201), or an error
+     * (400, 404, 409, 500, 502) if any part of the process fails.
+     */
     @POST
     @Operation(summary = "Create a new Travel Agent Booking", description = "Creates a new Travel Agent Booking with the provided details")
     @APIResponses({
@@ -96,6 +118,14 @@ public class TravelAgentRestService {
         }
     }
 
+    /**
+     * <p>Cancels an aggregate {@link TravelAgentBooking} by its ID.</p>
+     * <p>This triggers the compensating transactions to cancel the remote bookings
+     * and delete the local bookings.</p>
+     *
+     * @param id The ID of the aggregate booking to cancel.
+     * @return A 204 No Content response on success, or 404/500 on failure.
+     */
     @DELETE
     @Path("/{id:[0-9]+}")
     @Operation(summary = "Cancel a Travel Agent Booking", description = "Cancels the Travel) Agent Booking with the given id")

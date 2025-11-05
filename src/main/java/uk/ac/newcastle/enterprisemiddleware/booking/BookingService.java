@@ -21,6 +21,14 @@ import javax.validation.ValidationException;
 import java.util.List;
 import java.util.logging.Logger;
 
+/**
+ * <p>Service class for managing {@link Booking} entities.</p>
+ *
+ * <p>This class provides the business logic for creating, finding,
+ * and deleting bookings, and acts as a bridge between the
+ * {@link BookingRestService} and the {@link BookingRepository}.</p>
+ *
+ */
 @Dependent // Initiated once per injection, behaves like the one who injects it
 public class BookingService {
 
@@ -47,9 +55,21 @@ public class BookingService {
     HotelService hotelService;
 
 
+    /**
+     * Find a Booking by its ID
+     * @param id The ID of the Booking to find
+     * @return The Booking with the specified ID, or null if not found
+     */
      Booking findBookingById(Long id) {
         return bookingRepository.findById(id);
     }
+
+    /**
+     * Find all Bookings for a specific Customer by their ID
+     * @param customerId The ID of the Customer whose Bookings to find
+     * @return A List of Bookings for the specified Customer
+     * @throws ValidationException If the Customer does not exist
+     */
 
      List<Booking> findAllBookingsByCustomerId(Long customerId) {
         Customer customer = customerService.findById(customerId);
@@ -99,6 +119,14 @@ public class BookingService {
         return createdBooking;
     }
 
+    /**
+     * Deletes a Booking by its ID.
+     *
+     * @param id The ID of the Booking to delete.
+     * @return The Booking object that was deleted.
+     * @throws ValidationException if no Booking with the specified ID is found.
+     * @throws Exception if any other error occurs during deletion.
+     */
     public Booking delete(Long id) throws Exception {
         Booking booking = bookingRepository.findById(id);
 

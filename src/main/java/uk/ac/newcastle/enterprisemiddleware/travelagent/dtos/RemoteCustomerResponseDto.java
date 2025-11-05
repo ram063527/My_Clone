@@ -2,6 +2,11 @@ package uk.ac.newcastle.enterprisemiddleware.travelagent.dtos;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+/**
+ * <p>Data Transfer Object (DTO) for receiving customer details from a remote service.</p>
+ *
+ * <p>Used to fetch the remote service's internal ID for our Travel Agent customer.</p>
+ **/
 public class RemoteCustomerResponseDto {
 
     @JsonProperty("id")

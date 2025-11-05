@@ -24,6 +24,18 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.logging.Logger;
 
+/**
+ * <p>Service class for managing {@link TravelAgentBooking} aggregate entities.</p>
+ *
+ * <p>This service is responsible for orchestrating the creation and deletion
+ * of a composite booking, which includes a local hotel booking and remote
+ * taxi and flight bookings. It ensures
+ * "all or nothing" semantics for the aggregate booking.</p>
+ *
+ * @see TravelAgentBooking
+ * @see FlightClient
+ * @see TaxiClient
+ */
 @Dependent
 public class TravelAgentBookingService {
 
@@ -53,10 +65,21 @@ public class TravelAgentBookingService {
     String agentEmail;
 
 
+    /**
+     * Finds a TravelAgentBooking by its ID.
+     * @param id the ID of the {@link  TravelAgentBooking} to find.
+     * @return The fount {@link  TravelAgentBooking} or null if not found.
+     */
     public TravelAgentBooking findById(Long id) {
         return aggregateRepository.findById(id);
     }
 
+    /**
+     * Finds all TravelAgentBookings for a given local customer ID.
+     * @param customerId the local customer ID.
+     * @return A list of {@link TravelAgentBooking} associated with the customer.
+     * @throws RestServiceException if the local customer does not exist.
+     */
     public List<TravelAgentBooking> findAllByCustomerId(Long customerId) {
         if (customerService.findById(customerId) == null) {
             throw new RestServiceException("Cannot find bookings: Local customer with ID " + customerId + " not found.", Response.Status.NOT_FOUND);
@@ -64,6 +87,23 @@ public class TravelAgentBookingService {
         return aggregateRepository.findAllByCustomerId(customerId);
     }
 
+    /**
+     * <p>Creates a new aggregate {@link TravelAgentBooking} by orchestrating local and remote service calls.
+     *
+     * <p><b>Rollback Logic:</b>
+     * If any step in the process fails (e.g., a remote service returns an error), this method
+     * will catch the exception and attempt to roll back any bookings that were already successfully
+     * created. For example, if the Flight booking fails, it will issue a DELETE request to the
+     * Taxi service to cancel the taxi booking. The local hotel booking is rolled back automatically
+     * by the @Transactional annotation causing a rollback.</p>
+     *
+     * @param dto The {@link TravelAgentBookingRequestDto} containing all necessary IDs and dates.
+     * @return The persisted {@link TravelAgentBooking} aggregate entity.
+     * @throws RestServiceException if local validation fails (e.g., customer not found, local booking conflict)
+     * or if a remote service fails (wrapped as 502 Bad Gateway).
+     * @throws WebApplicationException if a remote client call fails.
+     * @throws Exception for any other unexpected errors during transaction.
+     */
     @Transactional(Transactional.TxType.REQUIRED)
     public TravelAgentBooking create(TravelAgentBookingRequestDto dto) throws Exception {
         // Steps
@@ -177,6 +217,16 @@ public class TravelAgentBookingService {
         }
 
     }
+
+
+    /**
+     * <p>Cancels an aggregate {@link TravelAgentBooking}.</p>
+     * <p>This method deletes the local hotel booking and makes REST calls to delete
+     * the remote taxi and flight bookings.</p>
+     *
+     * @param id The ID of the {@link TravelAgentBooking} to delete.
+     * @throws RestServiceException if the {@link TravelAgentBooking} with the given ID is not found.
+     */
     @Transactional
     public void delete(Long id){
         // find the local aggregate booking

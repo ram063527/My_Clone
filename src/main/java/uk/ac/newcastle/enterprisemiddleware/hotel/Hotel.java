@@ -17,13 +17,11 @@ import java.util.Objects;
 
 
 /**
- * <p>This is the Domain object. The Hotel class represents how hotel resources are represented in the application
- * database.</p>
+ * <p>Entity representing a Hotel.</p>
  *
- * <p>The class also specifies how a hotels are retrieved from the database (with @NamedQueries), and acceptable values
- * for Hotel fields (with @NotBlank, @Pattern etc...)<p/>
- *
- * @author Paritosh Pundlik Pal
+ * <p>This entity holds information about a hotel available for booking.
+ * It has a one-to-many relationship with the {@link Booking} entity.
+ * @see Booking
  */
 @Entity
 @NamedQueries({

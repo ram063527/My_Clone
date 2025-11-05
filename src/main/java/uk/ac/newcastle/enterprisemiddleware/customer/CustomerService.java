@@ -9,6 +9,15 @@ import javax.inject.Named;
 import javax.validation.ValidationException;
 import java.util.List;
 import java.util.logging.Logger;
+
+/**
+ * <p>Service class for managing {@link Customer} entities.</p>
+ *
+ * <p>This class provides the business logic for creating, finding,
+ * and deleting customers, and acts as a bridge between the
+ * {@link CustomerRestService} and the {@link CustomerRepository}.</p>
+ *
+ */
 @Dependent // Instantiated per injection point - Will behave like the one who is injecting it.
 public class CustomerService {
 
@@ -59,7 +68,9 @@ public class CustomerService {
      * <p>Validates the data in the provided Customer object using a {@link CustomerValidator} object.<p/>
      * @param customer The Customer object to be created
      * @return The Customer object that has been successfully created
-     * @throws javax.validation.ConstraintViolationException, ValidationException, Exception
+     * @throws javax.validation.ConstraintViolationException if bean validation fails.
+     * @throws ValidationException if uniqueness constraints (email) fail.
+     * @throws Exception for any other persistence errors.
      */
 
    public Customer create(Customer customer) throws Exception {
@@ -71,6 +82,15 @@ public class CustomerService {
    }
 
 
+    /**
+     * <p>Deletes a Customer from the database by their ID.</p>
+     * <p>This operation will cascade via JPA to delete all associated bookings.</p>
+     *
+     * @param id The ID of the Customer to delete.
+     * @return The Customer object that was deleted.
+     * @throws CustomerNotFoundException if no Customer with that ID is found.
+     * @throws Exception for any other persistence errors.
+     */
    public Customer delete(Long id) throws Exception {
          log.info("CustomerService.delete() - Deleting Customer with ID: " + id);
             Customer customer = crud.findById(id);

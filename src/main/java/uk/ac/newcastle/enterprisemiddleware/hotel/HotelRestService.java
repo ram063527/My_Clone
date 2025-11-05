@@ -27,6 +27,13 @@ import java.util.logging.Logger;
 @Path("/hotels")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
+
+/**
+ * <p>JAX-RS Endpoint for managing {@link Hotel} entities.</p>
+ *
+ * <p>Provides RESTful operations to create, retrieve, and delete hotels.</p>
+ *
+ */
 public class HotelRestService {
 
     @Inject
@@ -35,6 +42,11 @@ public class HotelRestService {
 
     @Inject
     HotelService service;
+
+    /**
+     * <p>Retrieves all Hotels, ordered by name.</p>
+     * @return A Response containing a JSON array of all Hotels.
+     */
 
     @GET
     @Operation(summary = "Fetch all Hotels", description = "Returns a JSON array of all Hotels in the database")
@@ -46,6 +58,12 @@ public class HotelRestService {
         return Response.ok(hotels).build();
     }
 
+
+    /**
+     * <p>Retrieves a specific Hotel by its ID.</p>
+     * @param id The ID of the Hotel to retrieve.
+     * @return A Response containing the Hotel or 404 if not found.
+     */
     @GET
     @Cache
     @Path("/{id:[0-9]+}")
@@ -74,7 +92,11 @@ public class HotelRestService {
         return Response.ok(hotel).build();
     }
 
-
+    /**
+     * <p>Retrieves a specific Hotel by its phone number.</p>
+     * @param phoneNumber The phone number of the Hotel to retrieve.
+     * @return A Response containing the Hotel or 404 if not found.
+     */
     @GET
     @Cache
     @Path("/phonenumber/{phoneNumber:0\\d{10}}")
@@ -103,6 +125,12 @@ public class HotelRestService {
         return Response.ok(hotel).build();
     }
 
+    /**
+     * <p>Creates a new Hotel.</p>
+     * @param hotel The Hotel object to create.
+     * @return A Response containing the created Hotel and a 201 status,
+     * or 400/409 on validation/conflict failure.
+     */
     @POST
     @Operation(
             summary = "Add a new Hotel",
@@ -157,6 +185,14 @@ public class HotelRestService {
 
     }
 
+    /**
+     * <p>Deletes a Hotel by its ID.</p>
+     * <p>This operation will cascade and delete all associated {@link uk.ac.newcastle.enterprisemiddleware.booking.Booking}s
+     * for this hotel.</p>
+     *
+     * @param id The ID of the Hotel to delete.
+     * @return A 204 No Content response on success, or 404 if not found.
+     */
     @DELETE
     @Path("/{id:[0-9]+}")
     @Operation(

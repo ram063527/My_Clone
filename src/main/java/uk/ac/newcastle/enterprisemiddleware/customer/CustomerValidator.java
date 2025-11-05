@@ -12,6 +12,14 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Logger;
 
+/**
+ * <p>Validates {@link Customer} objects.</p>
+ *
+ * <p>This class provides validation logic, including bean validation
+ * checks and database-driven uniqueness constraints (e.g., checking for
+ * duplicate email addresses).</p>
+ *
+ */
 @ApplicationScoped // Because we want only one instance of the validator in the application.
 public class CustomerValidator {
 

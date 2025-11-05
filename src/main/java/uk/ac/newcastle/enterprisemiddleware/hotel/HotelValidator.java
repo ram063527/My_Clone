@@ -13,6 +13,14 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Logger;
 
+/**
+ * <p>Validates {@link Hotel} objects.</p>
+ *
+ * <p>This class provides validation logic, including bean validation
+ * checks and database-driven uniqueness constraints (e.g., checking for
+ * duplicate phone numbers).</p>
+ *
+ */
 @ApplicationScoped
 public class HotelValidator {
 

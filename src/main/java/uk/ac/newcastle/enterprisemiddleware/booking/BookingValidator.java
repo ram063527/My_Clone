@@ -13,7 +13,14 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Logger;
 
-
+/**
+ * <p>Validates {@link Booking} and {@link BookingRequestDto} objects.</p>
+ *
+ * <p>This class provides validation logic, including bean validation
+ * checks and database-driven uniqueness constraints (e.g., checking for
+ * duplicate hotel/date combinations).</p>
+ *
+ */
 @ApplicationScoped // We want only one instance of the validator
 public class BookingValidator {
 

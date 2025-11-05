@@ -17,6 +17,19 @@ import javax.transaction.UserTransaction;
 import javax.validation.ValidationException;
 import java.util.logging.Logger;
 
+
+/**
+ * <p>Service class for handling {@link GuestBooking} requests.</p>
+ *
+ * <p>This service provides the core business logic for the GuestBooking feature,
+ * which requires creating a new {@link Customer} and a new {@link Booking}
+ * together within a single, manually-demarcated transaction.</p>
+ *
+ * @author Paritosh Pundlik Pal
+ * @see GuestBooking
+ * @see UserTransaction
+ */
+
 @ApplicationScoped
 public class GuestBookingService {
 
@@ -36,6 +49,16 @@ public class GuestBookingService {
     @Inject
     UserTransaction utx;
 
+    /**
+     * <p>Performs the creation of a new Customer and a new Booking within a single,
+     * manually-controlled JTA transaction.</p>
+     *
+     * @param guestBooking The {@link GuestBooking} object containing the Customer and Booking data.
+     * @return The persisted {@link Booking} entity if the transaction is successful.
+     * @throws Exception If any part of the process fails (e.g., ConstraintViolationException,
+     * UniqueEmailException, UniqueBookingException). The exception is re-thrown after
+     * the transaction is rolled back.
+     */
     public Booking performManualTransaction(GuestBooking guestBooking) throws Exception{
         Booking persistedBooking = null;
         try {

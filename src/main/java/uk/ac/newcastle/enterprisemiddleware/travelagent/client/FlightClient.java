@@ -11,6 +11,13 @@ import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 
+/**
+ * <p>MicroProfile REST Client interface for interacting with the remote Flight booking service.</p>
+ *
+ * <p>The base URL for this client is configured in {@code application.properties}
+ * with the key {@code quarkus.rest-client.flight-api.url}.</p>
+ *
+ */
 @RegisterRestClient(configKey = "flight-api")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
