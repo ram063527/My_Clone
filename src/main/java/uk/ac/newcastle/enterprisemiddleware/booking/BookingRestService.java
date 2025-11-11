@@ -44,6 +44,29 @@ public class BookingRestService {
     @Inject
     BookingService service;
 
+
+
+    /**
+     * <p>Returns a list of all persisted {@link Booking} objects.</p>
+     *
+     * @return A Response containing a JSON array of Booking objects
+     */
+
+    @GET
+    @Operation(
+            summary = "Fetch all Bookings",
+            description = "Returns a JSON array of all Booking objects."
+    )
+    @APIResponses( value = {
+            @APIResponse(responseCode = "200", description = "List of all Bookings"),
+            @APIResponse(responseCode = "500", description = "An unexpected error occurred")
+    })
+    public Response retrieveAllBookings() {
+        log.info("GET /bookings requested");
+        List<Booking> bookings = service.findAllBookings();
+        return Response.ok(bookings).build();
+    }
+
     /**
      * <p>Returns a list of all persisted {@link Booking} objects for a given Customer ID.</p>
      *

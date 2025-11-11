@@ -56,6 +56,15 @@ public class BookingService {
 
 
     /**
+     * Find all Bookings
+     * @return A List of all Bookings
+     */
+    List<Booking> findAllBookings() {
+        return bookingRepository.findAll();
+    }
+
+
+    /**
      * Find a Booking by its ID
      * @param id The ID of the Booking to find
      * @return The Booking with the specified ID, or null if not found

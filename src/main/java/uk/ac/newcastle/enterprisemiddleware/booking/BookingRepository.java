@@ -6,6 +6,7 @@ import javax.inject.Named;
 import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 import javax.validation.ConstraintViolationException;
+import java.awt.print.Book;
 import java.util.List;
 import java.util.logging.Logger;
 import java.util.Date;
@@ -30,6 +31,18 @@ public class BookingRepository {
 
     @Inject
     EntityManager em;
+
+    /**
+     * <p>Returns a List of all persisted {@link Booking} objects, sorted by booking date in descending order.</p>
+     *
+     * @return List of Booking objects
+     */
+
+    public List<Booking> findAll() {
+        TypedQuery<Booking> query = em.createQuery("SELECT b FROM Booking b ORDER BY b.bookingDate DESC", Booking.class);
+        return query.getResultList();
+    }
+
 
     /**
      * <p>Returns a List of all persisted {@link Booking} objects.</p>

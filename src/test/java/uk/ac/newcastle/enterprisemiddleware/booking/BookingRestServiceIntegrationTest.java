@@ -220,6 +220,18 @@ class BookingRestServiceIntegrationTest {
 
     @Test
     @Order(3)
+    @DisplayName("Test GET /bookings - Retrieve All Bookings")
+    void testGetAllBookings() {
+        given()
+                .when()
+                .get("/bookings")
+                .then()
+                .statusCode(200)
+                .body("size()", greaterThanOrEqualTo(1));
+    }
+
+    @Test
+    @Order(3)
     @DisplayName("Test GET /bookings/{id} - Existing")
     void testGetBookingById() {
         assertNotNull(createdBookingId, "Created booking ID is null");
