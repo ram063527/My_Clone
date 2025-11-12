@@ -30,7 +30,7 @@ public class TravelAgentBooking implements Serializable {
     private static final long serialVersionUID = 1L;
     public static final String FIND_BY_CUSTOMER_ID = "TravelAgentBooking.findByCustomerId";
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotNull(message = "Customer must be specified")

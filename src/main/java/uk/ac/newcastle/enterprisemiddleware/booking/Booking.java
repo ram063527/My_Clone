@@ -32,7 +32,7 @@ public class Booking implements Serializable {
     public static final String FIND_BY_CUSTOMER_ID = "Booking.findByCustomerId";
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 /*
    PART 1 :

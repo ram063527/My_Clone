@@ -36,7 +36,7 @@ public class Hotel implements Serializable {
     public static final String FIND_BY_PHONE_NUMBER = "Hotel.findByPhoneNumber";
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotBlank

@@ -36,7 +36,7 @@ public class Customer implements Serializable {
     public static final String FIND_BY_EMAIL = "Customer.findByEmail";
 
     @Id
-    @GeneratedValue(strategy = GenerationType.TABLE)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotBlank
