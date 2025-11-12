@@ -1,13 +1,20 @@
 package uk.ac.newcastle.enterprisemiddleware.travelagent.dtos;
 
+import javax.validation.constraints.Email;
+import javax.validation.constraints.NotEmpty;
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Objects;
 
 public class CustomerRequestDto implements Serializable {
 
+    @NotNull
     private Long id;
+    @NotEmpty
     private String name;
+    @NotNull
     private String email;
+    @NotNull
     private String phoneNumber;
 
     public CustomerRequestDto(Long id, String name, String email, String phoneNumber) {

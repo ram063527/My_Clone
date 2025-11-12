@@ -1,6 +1,9 @@
 package uk.ac.newcastle.enterprisemiddleware.travelagent.dtos;
 
 
+import javax.validation.Valid;
+import javax.validation.constraints.Future;
+import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.util.Date;
 import java.util.Objects;
@@ -10,8 +13,13 @@ import java.util.Objects;
  * Used to transfer data from client to server.
  */
 public class FlightBookingRequestDto implements Serializable {
+
+    @Valid
     private CustomerRequestDto customer;
+    @Valid
     private FlightRequestDto flight;
+    @NotNull
+    @Future
     private Date date;
 
     public FlightBookingRequestDto(CustomerRequestDto customer, FlightRequestDto flight, Date date) {

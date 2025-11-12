@@ -40,6 +40,15 @@ public class TravelAgentBookingRequestDto implements Serializable {
     @Future(message = "Flight Booking Date must be in the future")
     private Date flightDate;
 
+    @NotNull(message = "Flight Number must be provided")
+    private String flightNumber;
+
+    @NotNull(message = "Flight Origin must be provided")
+    private String flightOrigin;
+
+    @NotNull(message = "Flight Destination must be provided")
+    private String flightDestination;
+
     public Long getLocalCustomerId() {
         return localCustomerId;
     }
@@ -94,6 +103,30 @@ public class TravelAgentBookingRequestDto implements Serializable {
 
     public void setFlightDate(Date flightDate) {
         this.flightDate = flightDate;
+    }
+
+    public String getFlightNumber() {
+        return flightNumber;
+    }
+
+    public void setFlightNumber(String flightNumber) {
+        this.flightNumber = flightNumber;
+    }
+
+    public String getFlightOrigin() {
+        return flightOrigin;
+    }
+
+    public void setFlightOrigin(String flightOrigin) {
+        this.flightOrigin = flightOrigin;
+    }
+
+    public String getFlightDestination() {
+        return flightDestination;
+    }
+
+    public void setFlightDestination(String flightDestination) {
+        this.flightDestination = flightDestination;
     }
 }
 

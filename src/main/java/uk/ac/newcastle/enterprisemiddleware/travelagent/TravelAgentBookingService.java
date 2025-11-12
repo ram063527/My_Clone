@@ -134,31 +134,36 @@ public class TravelAgentBookingService {
         }
 
         // Preparing all booking dtos;
+        // 1. Local Hotel Booking DTO
         BookingRequestDto localHotelBookingDto = new BookingRequestDto(localCustomer.getId(), dto.getHotelId(), dto.getHotelDate());
+
+        // 2. Remote Taxi Booking DTO
         LocalDate taxiBookingDate = LocalDate.ofInstant(dto.getTaxiDate().toInstant(), java.time.ZoneId.systemDefault());
         TaxiBookingRequestDto taxiBookingDto = new TaxiBookingRequestDto(taxiBookingDate, taxiAgent.getCustomerId(), dto.getTaxiId());
-        LocalDate flightBookingDate = LocalDate.ofInstant(dto.getFlightDate().toInstant(), java.time.ZoneId.systemDefault());
-        // Create CustomerRequestDto and FlightRequestDto for FlightBookingRequestDto
-        // Get Travel Agent Customer object
-        Customer travelAgentCustomer = customerService.findByEmail(agentEmail);
-        CustomerRequestDto customerRequestDto = new CustomerRequestDto(flightAgent.getCustomerId(),travelAgentCustomer.getFirstName(),agentEmail,travelAgentCustomer.getPhoneNumber());
-        // Get Flight Information for other fields
 
-        System.out.println("Flight ID Which I am Passing : " + dto.getFlightId());
+        // 3. Remote Flight Booking DTO
+        // a. Customer DTO
+        CustomerRequestDto customerRequestDto = new CustomerRequestDto(
+                flightAgent.getCustomerId(),
+                "Travel Agent",
+                agentEmail,
+                "01910000000"
+        );
+        // b. Flight Booking DTO
+        FlightRequestDto flightRequestDto = new FlightRequestDto(
+                dto.getFlightId(),
+                dto.getFlightNumber(),
+                dto.getFlightOrigin(),
+                dto.getFlightDestination()
+        );
 
-        RemoteFlightDto flightDto = flightClient.getFlightInformation(dto.getFlightId());
-
-
-        FlightRequestDto flightRequestDto = new FlightRequestDto(dto.getFlightId(), flightDto.getNumber(), flightDto.getOrigin(), flightDto.getDestination());
-
+        // c. Aggregate Flight Booking DTO
         FlightBookingRequestDto flightBookingDto = new FlightBookingRequestDto(customerRequestDto, flightRequestDto, dto.getFlightDate());
 
-        System.out.println("------------------------------------------------------------------------------------------------------");
-        System.out.println("PREPARED BOOOKING DTOS:");
-        System.out.println("Taxi DTO : " + taxiBookingDto.toString());
-        System.out.println("Flight DTO : " + flightBookingDto.toString());
-        System.out.println("-------------------------------------------------------------------------------------------------------");
-
+        log.info("Created all individual booking DTOs:");
+        log.info("Hotel Booking Dto : " + localHotelBookingDto);
+        log.info("Taxi Booking Dto : " + taxiBookingDto);
+        log.info("Flight Booking Dto : " + flightBookingDto);
 
         // Now create all bookings, rolling back if any fail
         Booking localHotelBooking = null;

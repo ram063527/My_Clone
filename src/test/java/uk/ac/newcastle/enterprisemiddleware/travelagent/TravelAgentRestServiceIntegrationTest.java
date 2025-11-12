@@ -191,7 +191,7 @@ class TravelAgentRestServiceIntegrationTest {
     }
 
     // Valid request body
-    private TravelAgentBookingRequestDto crateValidRequest(){
+    private TravelAgentBookingRequestDto createValidRequest(){
         TravelAgentBookingRequestDto request = new TravelAgentBookingRequestDto();
         request.setLocalCustomerId(localCustomerId);
         request.setHotelId(localHotelId);
@@ -200,6 +200,9 @@ class TravelAgentRestServiceIntegrationTest {
         request.setTaxiDate(futureDate);
         request.setFlightId(remoteFlightSimId);
         request.setFlightDate(futureDate);
+        request.setFlightNumber("FL-456");
+        request.setFlightOrigin("NCL");
+        request.setFlightDestination("LHR");
         return request;
     }
 
@@ -207,7 +210,7 @@ class TravelAgentRestServiceIntegrationTest {
     @Order(1)
     @DisplayName("Test POST /create Aggregate Booking - Valid")
     void testCreateAggregateBookingValid() {
-        TravelAgentBookingRequestDto validRequest = crateValidRequest();
+        TravelAgentBookingRequestDto validRequest = createValidRequest();
         Response response = given()
                 .contentType(ContentType.JSON)
                 .body(validRequest)
@@ -252,7 +255,7 @@ class TravelAgentRestServiceIntegrationTest {
                 .thenThrow(new WebApplicationException("Flight service is down",500));
 
         // 2. Create valid request
-        TravelAgentBookingRequestDto validRequest = crateValidRequest();
+        TravelAgentBookingRequestDto validRequest = createValidRequest();
 
         // 3. Call endpoint
         given()
@@ -287,7 +290,7 @@ class TravelAgentRestServiceIntegrationTest {
                 .thenThrow(new WebApplicationException("Taxi service is down",500));
 
         // 2. Create valid request
-        TravelAgentBookingRequestDto validRequest = crateValidRequest();
+        TravelAgentBookingRequestDto validRequest = createValidRequest();
 
         // 3. Call endpoint
         given()
@@ -317,7 +320,7 @@ class TravelAgentRestServiceIntegrationTest {
     @Order(4)
     @DisplayName("POST / Test fail on Invalid Local Customer")
     void testCreateAggregateBooking_InvalidLocalCustomer(){
-        TravelAgentBookingRequestDto invalidRequest = crateValidRequest();
+        TravelAgentBookingRequestDto invalidRequest = createValidRequest();
         invalidRequest.setLocalCustomerId(9999L); // Non-existent customer ID
 
         given()
@@ -339,7 +342,7 @@ class TravelAgentRestServiceIntegrationTest {
     @Order(5)
     @DisplayName("DELETE / Cancel Valid Aggregate Booking")
     void testDeleteAggregateBookingValid(){
-        TravelAgentBookingRequestDto validRequest = crateValidRequest();
+        TravelAgentBookingRequestDto validRequest = createValidRequest();
         Response createResponse = given()
                 .contentType(ContentType.JSON)
                 .body(validRequest)
@@ -392,7 +395,7 @@ class TravelAgentRestServiceIntegrationTest {
     @DisplayName("GET /customers/{customerId} - Retrieve Bookings by Customer ID")
     void testGetBookingsByCustomerId() {
         // --- Setup: Create a booking ---
-        TravelAgentBookingRequestDto validRequest = crateValidRequest();
+        TravelAgentBookingRequestDto validRequest = createValidRequest();
         given()
                 .contentType(ContentType.JSON)
                 .body(validRequest)
