@@ -1,7 +1,5 @@
 package uk.ac.newcastle.enterprisemiddleware.booking.exception;
 
-import javax.validation.ValidationException;
-
 public class CustomerNotFoundException extends BookingValidationException  {
 
     public CustomerNotFoundException(String message) {

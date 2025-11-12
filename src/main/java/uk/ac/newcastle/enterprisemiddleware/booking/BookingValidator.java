@@ -2,6 +2,7 @@ package uk.ac.newcastle.enterprisemiddleware.booking;
 
 import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.booking.exception.UniqueBookingException;
+
 import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
 import javax.inject.Named;

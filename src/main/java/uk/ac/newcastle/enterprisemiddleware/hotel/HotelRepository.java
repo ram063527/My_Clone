@@ -4,7 +4,6 @@ import javax.enterprise.context.RequestScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.persistence.EntityManager;
-import javax.persistence.NoResultException;
 import javax.persistence.TypedQuery;
 import javax.validation.ConstraintViolationException;
 import java.util.List;
@@ -58,7 +57,7 @@ public class HotelRepository {
      *
      * @param phoneNumber The phone number field of the Hotel to be returned
      * @return The Hotel with the specified phone number
-     * @throws NoResultException if no Hotel is found for the given phone number
+     * @throws javax.persistence.NoResultException if no Hotel is found for the given phone number
      */
     Hotel findByPhoneNumber(String phoneNumber)  {
         TypedQuery<Hotel> query = em.createNamedQuery(Hotel.FIND_BY_PHONE_NUMBER, Hotel.class).setParameter("phoneNumber", phoneNumber);

@@ -6,10 +6,9 @@ import javax.inject.Named;
 import javax.persistence.EntityManager;
 import javax.persistence.TypedQuery;
 import javax.validation.ConstraintViolationException;
-import java.awt.print.Book;
+import java.util.Date;
 import java.util.List;
 import java.util.logging.Logger;
-import java.util.Date;
 
 /**
  * <p>This is a Repository class and connects the Service/Control layer (see {@link BookingService} with the

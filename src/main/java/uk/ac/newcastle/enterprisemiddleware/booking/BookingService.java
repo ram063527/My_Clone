@@ -7,17 +7,14 @@ import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRepository;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
-
 import uk.ac.newcastle.enterprisemiddleware.hotel.HotelRepository;
 import uk.ac.newcastle.enterprisemiddleware.hotel.HotelService;
 
 import javax.enterprise.context.Dependent;
 import javax.inject.Inject;
 import javax.inject.Named;
-
 import javax.validation.ConstraintViolationException;
 import javax.validation.ValidationException;
-
 import java.util.List;
 import java.util.logging.Logger;
 

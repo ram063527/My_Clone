@@ -1,7 +1,6 @@
 package uk.ac.newcastle.enterprisemiddleware.guestBooking;
 
 import io.quarkus.test.common.QuarkusTestResource;
-import io.quarkus.test.common.http.TestHTTPEndpoint;
 import io.quarkus.test.h2.H2DatabaseTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
@@ -9,19 +8,15 @@ import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
 import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
 import uk.ac.newcastle.enterprisemiddleware.booking.BookingRepository;
-import uk.ac.newcastle.enterprisemiddleware.booking.BookingService;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
-import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRepository;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerService;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
-import uk.ac.newcastle.enterprisemiddleware.hotel.HotelService;
 import uk.ac.newcastle.enterprisemiddleware.util.TestUtils;
 
 import javax.inject.Inject;
 import javax.persistence.EntityManager;
 import javax.persistence.NoResultException;
 import javax.transaction.Transactional;
-
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;

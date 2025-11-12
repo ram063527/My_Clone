@@ -6,7 +6,6 @@ import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
 
-
 import java.util.Date;
 
 import static io.restassured.RestAssured.given;

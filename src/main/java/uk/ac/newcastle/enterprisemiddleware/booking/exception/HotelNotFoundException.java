@@ -1,7 +1,5 @@
 package uk.ac.newcastle.enterprisemiddleware.booking.exception;
 
-import javax.validation.ValidationException;
-
 public class HotelNotFoundException extends BookingValidationException  {
     public HotelNotFoundException(String message) {
         super(message);

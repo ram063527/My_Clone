@@ -2,7 +2,6 @@ package uk.ac.newcastle.enterprisemiddleware.travelagent.client;
 
 
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
-import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.FlightBookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteBookingResponseDto;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteCustomerResponseDto;
@@ -10,7 +9,6 @@ import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteFlightDto;
 
 import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
-import javax.ws.rs.core.Response;
 
 /**
  * <p>MicroProfile REST Client interface for interacting with the remote Flight booking service.</p>

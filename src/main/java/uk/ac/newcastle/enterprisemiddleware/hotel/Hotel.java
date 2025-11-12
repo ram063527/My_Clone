@@ -2,14 +2,12 @@ package uk.ac.newcastle.enterprisemiddleware.hotel;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
-import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 
 import javax.persistence.*;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
 import javax.validation.constraints.Size;
 import javax.xml.bind.annotation.XmlRootElement;
-
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;

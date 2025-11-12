@@ -3,6 +3,7 @@ package uk.ac.newcastle.enterprisemiddleware.guestBooking;
 
 import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
+
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;

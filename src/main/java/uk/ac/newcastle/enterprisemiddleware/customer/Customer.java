@@ -3,17 +3,17 @@ package uk.ac.newcastle.enterprisemiddleware.customer;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
-import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
 
 import javax.persistence.*;
-import javax.validation.constraints.*;
+import javax.validation.constraints.Email;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Pattern;
+import javax.validation.constraints.Size;
 import javax.xml.bind.annotation.XmlRootElement;
-
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 /**
  * <p>Entity representing a Customer.</p>
  *

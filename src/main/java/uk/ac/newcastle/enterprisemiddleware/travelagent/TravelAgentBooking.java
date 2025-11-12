@@ -2,7 +2,6 @@ package uk.ac.newcastle.enterprisemiddleware.travelagent;
 
 import uk.ac.newcastle.enterprisemiddleware.booking.Booking;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
-import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
 
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;

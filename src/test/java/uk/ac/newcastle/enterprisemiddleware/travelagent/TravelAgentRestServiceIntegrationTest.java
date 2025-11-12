@@ -1,20 +1,16 @@
 package uk.ac.newcastle.enterprisemiddleware.travelagent;
 
-import io.quarkus.test.Mock;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.common.http.TestHTTPEndpoint;
 import io.quarkus.test.h2.H2DatabaseTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.mockito.InjectMock;
-import io.quarkus.test.junit.mockito.InjectSpy;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.junit.jupiter.api.*;
-import org.mockito.Mockito;
 import uk.ac.newcastle.enterprisemiddleware.booking.BookingRepository;
-import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
 import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRepository;
 import uk.ac.newcastle.enterprisemiddleware.hotel.Hotel;
@@ -25,9 +21,7 @@ import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.*;
 
 import javax.enterprise.context.control.ActivateRequestContext;
 import javax.inject.Inject;
-import javax.inject.Singleton;
 import javax.transaction.Transactional;
-import javax.ws.rs.Produces;
 import javax.ws.rs.WebApplicationException;
 import java.util.Calendar;
 import java.util.Date;

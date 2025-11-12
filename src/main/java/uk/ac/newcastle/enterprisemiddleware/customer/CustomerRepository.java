@@ -4,7 +4,6 @@ import javax.enterprise.context.RequestScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
 import javax.persistence.EntityManager;
-import javax.persistence.NoResultException;
 import javax.persistence.TypedQuery;
 import javax.validation.ConstraintViolationException;
 import java.util.List;
@@ -59,7 +58,7 @@ public class CustomerRepository {
      *
      * @param email The email field of the Customer to be returned
      * @return The Customer with the specified email
-     * @throws NoResultException if no Customer found
+     * @throws javax.persistence.NoResultException if no Customer found
      */
     Customer findByEmail(String email) {
         TypedQuery<Customer> query = em.createNamedQuery(Customer.FIND_BY_EMAIL, Customer.class).setParameter("email", email);
