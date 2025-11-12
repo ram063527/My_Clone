@@ -138,11 +138,27 @@ public class TravelAgentBookingService {
         LocalDate taxiBookingDate = LocalDate.ofInstant(dto.getTaxiDate().toInstant(), java.time.ZoneId.systemDefault());
         TaxiBookingRequestDto taxiBookingDto = new TaxiBookingRequestDto(taxiBookingDate, taxiAgent.getCustomerId(), dto.getTaxiId());
         LocalDate flightBookingDate = LocalDate.ofInstant(dto.getFlightDate().toInstant(), java.time.ZoneId.systemDefault());
-        FlightBookingRequestDto flightBookingDto = new FlightBookingRequestDto(flightBookingDate, flightAgent.getCustomerId(), dto.getFlightId());
+        // Create CustomerRequestDto and FlightRequestDto for FlightBookingRequestDto
+        // Get Travel Agent Customer object
+        Customer travelAgentCustomer = customerService.findByEmail(agentEmail);
+        CustomerRequestDto customerRequestDto = new CustomerRequestDto(flightAgent.getCustomerId(),travelAgentCustomer.getFirstName(),agentEmail,travelAgentCustomer.getPhoneNumber());
+        // Get Flight Information for other fields
 
-        log.info("Prepared Booking DTOs");
-        log.info("TAXI DTO : " + taxiBookingDto.toString());
-        log.info("FLIGHT DTO : " + flightBookingDto.toString());
+        System.out.println("Flight ID Which I am Passing : " + dto.getFlightId());
+
+        RemoteFlightDto flightDto = flightClient.getFlightInformation(dto.getFlightId());
+
+
+        FlightRequestDto flightRequestDto = new FlightRequestDto(dto.getFlightId(), flightDto.getNumber(), flightDto.getOrigin(), flightDto.getDestination());
+
+        FlightBookingRequestDto flightBookingDto = new FlightBookingRequestDto(customerRequestDto, flightRequestDto, dto.getFlightDate());
+
+        System.out.println("------------------------------------------------------------------------------------------------------");
+        System.out.println("PREPARED BOOOKING DTOS:");
+        System.out.println("Taxi DTO : " + taxiBookingDto.toString());
+        System.out.println("Flight DTO : " + flightBookingDto.toString());
+        System.out.println("-------------------------------------------------------------------------------------------------------");
+
 
         // Now create all bookings, rolling back if any fail
         Booking localHotelBooking = null;

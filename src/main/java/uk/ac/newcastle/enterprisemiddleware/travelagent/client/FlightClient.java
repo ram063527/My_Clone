@@ -6,6 +6,7 @@ import uk.ac.newcastle.enterprisemiddleware.booking.dto.BookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.FlightBookingRequestDto;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteBookingResponseDto;
 import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteCustomerResponseDto;
+import uk.ac.newcastle.enterprisemiddleware.travelagent.dtos.RemoteFlightDto;
 
 import javax.ws.rs.*;
 import javax.ws.rs.core.MediaType;
@@ -26,6 +27,10 @@ public interface FlightClient {
     @POST
     @Path("/bookings")
     RemoteBookingResponseDto createFlightBooking(FlightBookingRequestDto bookingRequestDto);
+
+    @GET
+    @Path("/flights/{id}")
+    RemoteFlightDto getFlightInformation(Long id);
 
     @DELETE
     @Path("/bookings/{id}")

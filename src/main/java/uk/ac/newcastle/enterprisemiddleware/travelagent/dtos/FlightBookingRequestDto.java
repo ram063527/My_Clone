@@ -1,65 +1,67 @@
 package uk.ac.newcastle.enterprisemiddleware.travelagent.dtos;
 
-import javax.validation.constraints.Future;
-import javax.validation.constraints.NotNull;
+
 import java.io.Serializable;
-import java.time.LocalDate;
 import java.util.Date;
+import java.util.Objects;
 
 /**
  * DTO for flight booking requests.
  * Used to transfer data from client to server.
  */
 public class FlightBookingRequestDto implements Serializable {
+    private CustomerRequestDto customer;
+    private FlightRequestDto flight;
+    private Date date;
 
-    @NotNull(message = "Booking date must be provided")
-    @Future(message = "Booking date must be in the future")
-    private LocalDate bookingDate;
-
-
-    @NotNull(message = "Customer ID must be provided")
-    private Long customerId;
-
-    @NotNull(message = "Taxi ID must be provided")
-//    private Long flightId;
-    private Long taxiId; // FOR LOCAL TESTING PURPOSES ONLY
-
-    public FlightBookingRequestDto(LocalDate bookingDate, Long customerId, Long taxiId) {
-        this.bookingDate = bookingDate;
-        this.customerId = customerId;
-        this.taxiId = taxiId;
+    public FlightBookingRequestDto(CustomerRequestDto customer, FlightRequestDto flight, Date date) {
+        this.customer = customer;
+        this.flight = flight;
+        this.date = date;
     }
 
-    public LocalDate getBookingDate() {
-        return bookingDate;
+    public CustomerRequestDto getCustomer() {
+        return customer;
     }
 
-    public void setBookingDate(LocalDate bookingDate) {
-        this.bookingDate = bookingDate;
+    public void setCustomer(CustomerRequestDto customer) {
+        this.customer = customer;
     }
 
-    public Long getCustomerId() {
-        return customerId;
+    public FlightRequestDto getFlight() {
+        return flight;
     }
 
-    public void setCustomerId(Long customerId) {
-        this.customerId = customerId;
+    public void setFlight(FlightRequestDto flight) {
+        this.flight = flight;
     }
 
-    public Long getTaxiId() {
-        return taxiId;
+    public Date getDate() {
+        return date;
     }
 
-    public void setTaxiId(Long taxiId) {
-        this.taxiId = taxiId;
+    public void setDate(Date date) {
+        this.date = date;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        FlightBookingRequestDto that = (FlightBookingRequestDto) o;
+        return Objects.equals(customer, that.customer) && Objects.equals(flight, that.flight) && Objects.equals(date, that.date);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(customer, flight, date);
     }
 
     @Override
     public String toString() {
         return "FlightBookingRequestDto{" +
-                "bookingDate=" + bookingDate +
-                ", customerId=" + customerId +
-                ", taxiId=" + taxiId +
+                "customer=" + customer +
+                ", flight=" + flight +
+                ", date=" + date +
                 '}';
     }
 }

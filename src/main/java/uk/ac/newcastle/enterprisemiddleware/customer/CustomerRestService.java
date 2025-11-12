@@ -49,7 +49,7 @@ public class CustomerRestService {
      * @return A Response containing a JSON array of all Customers
      */
     @GET
-    @Operation(summary = "GET TEST  all Customers", description = "Returns a JSON array of all stored Customers objects.")
+    @Operation(summary = "Fetch all Customers", description = "Returns a JSON array of all stored Customers objects.")
     @APIResponse(responseCode = "200", description = "List of all Customers")
     @APIResponse(responseCode = "500", description = "An unexpected error occurred")
     public Response retrieveAllCustomers(
