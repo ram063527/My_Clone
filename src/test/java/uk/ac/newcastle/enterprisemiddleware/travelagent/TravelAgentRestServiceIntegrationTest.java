@@ -161,10 +161,22 @@ class TravelAgentRestServiceIntegrationTest {
         taxiAgentDto.setEmail(agentEmail);
         when(taxiClient.getCustomerByEmail(agentEmail)).thenReturn(taxiAgentDto);
 
+
+        // Mock getFlightInformation call
+        RemoteFlightDto mockFlightInfo = new RemoteFlightDto(
+                remoteFlightSimId, // Use the ID from your test setup
+                "MOCK-FL123",      // Mock flight number
+                "MOCK-NCL",        // Mock origin
+                "MOCK-LHR"         // Mock destination
+        );
+        when(flightClient.getFlightInformation(any(Long.class))).thenReturn(mockFlightInfo);
+
         // Flight agent
         RemoteCustomerResponseDto flightAgentDto = new RemoteCustomerResponseDto();
         flightAgentDto.setCustomerId(MOCK_AGENT_CUSTOMER_ID_FLIGHT);
         flightAgentDto.setEmail(agentEmail);
+        flightAgentDto.setName("MockAgentName");
+        flightAgentDto.setPhoneNumber("09876543210");
         when(flightClient.getCustomerByEmail(agentEmail)).thenReturn(flightAgentDto);
 
         // Mock Create booking calls
@@ -194,9 +206,6 @@ class TravelAgentRestServiceIntegrationTest {
         request.setTaxiDate(futureDate);
         request.setFlightId(remoteFlightSimId);
         request.setFlightDate(futureDate);
-        request.setFlightNumber("FL-456");
-        request.setFlightOrigin("NCL");
-        request.setFlightDestination("LHR");
         return request;
     }
 

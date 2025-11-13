@@ -146,10 +146,12 @@ public class TravelAgentBookingService {
         // Get Travel Agent Customer
         CustomerRequestDto customerRequestDto  = new CustomerRequestDto(
                 flightAgent.getCustomerId(),
-                "TravelAgent",
-                agentEmail,
-                "09881436772"
+                flightAgent.getName(),
+                flightAgent.getEmail(),
+                flightAgent.getPhoneNumber()
         );
+
+
         // Get Flight Information
         RemoteFlightDto flightDto = flightClient.getFlightInformation(dto.getFlightId());
         FlightRequestDto flightRequestDto = new FlightRequestDto(
