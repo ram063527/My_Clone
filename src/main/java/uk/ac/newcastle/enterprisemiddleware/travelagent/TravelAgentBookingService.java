@@ -104,7 +104,7 @@ public class TravelAgentBookingService {
      * @throws WebApplicationException if a remote client call fails.
      * @throws Exception for any other unexpected errors during transaction.
      */
-    @Transactional(Transactional.TxType.REQUIRED)
+    @Transactional
     public TravelAgentBooking create(TravelAgentBookingRequestDto dto) throws Exception {
         // Steps
         // 1. Validate Customer exists (local)
@@ -255,26 +255,41 @@ public class TravelAgentBookingService {
         if(aggregate == null){
             throw new RestServiceException("Cannot delete booking: Travel Agent Booking with ID " + id + " not found.", Response.Status.NOT_FOUND);
         }
-        // delete local hotel booking
-            log.info("Cancelling Hotel booking ID : " + aggregate.getHotelBooking().getId());
-        // Will be handleed by cascade delete
+        boolean taxiCancelled = false;
+        boolean flightCancelled = false;
+
+        log.info("Starting aggregate cancellation for ID: " + id);
+
 
         // delete taxi booking
         try {
             log.info("Cancelling Taxi booking ID : " + aggregate.getTaxiBookingId());
             taxiClient.deleteTaxiBooking(aggregate.getTaxiBookingId());
+            taxiCancelled = true;
+
         }catch (Exception e){
-            log.warning("Failed to cancel Taxi booking ID : " + aggregate.getTaxiBookingId() + " Error: " + e.getMessage());
+            log.severe("Failed to cancel Taxi booking ID : " + aggregate.getTaxiBookingId() + " Error: " + e.getMessage());
     }
         // delete flight booking
         try {
             log.info("Cancelling Flight booking ID : " + aggregate.getFlightBookingId());
             flightClient.deleteFlightBooking(aggregate.getFlightBookingId());
+            flightCancelled = true;
+
         }catch (Exception e){
-            log.warning("Failed to cancel Flight booking ID : " + aggregate.getFlightBookingId() + " Error: " + e.getMessage());
+            log.severe("Failed to cancel Flight booking ID : " + aggregate.getFlightBookingId() + " Error: " + e.getMessage());
         }
-        // delete aggregate record
-        log.info("Deletting local aggregate booking ID : " + aggregate.getId());
+        // Check outcome
+        if (!taxiCancelled || !flightCancelled) {
+            // One or both remote deletions failed — don’t delete local record
+            String msg = "Cancellation incomplete: ";
+            if (!taxiCancelled) msg += "Taxi booking not cancelled. ";
+            if (!flightCancelled) msg += "Flight booking not cancelled. ";
+            log.warning(msg);
+            throw new RestServiceException(msg.trim(), Response.Status.BAD_GATEWAY);
+        }
+        // Delete local aggregate (cascade removes local hotel)
+        log.info("All remote bookings cancelled successfully. Deleting local aggregate booking ID: " + aggregate.getId());
         aggregateRepository.delete(aggregate);
     }
 }
