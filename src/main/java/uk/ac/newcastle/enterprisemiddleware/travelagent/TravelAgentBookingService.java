@@ -142,20 +142,23 @@ public class TravelAgentBookingService {
         TaxiBookingRequestDto taxiBookingDto = new TaxiBookingRequestDto(taxiBookingDate, taxiAgent.getCustomerId(), dto.getTaxiId());
 
         // 3. Remote Flight Booking DTO
-        // a. Customer DTO
-        CustomerRequestDto customerRequestDto = new CustomerRequestDto(
+        // Create CustomerRequestDto and FlightRequestDto for FlightBookingRequestDto
+        // Get Travel Agent Customer
+        CustomerRequestDto customerRequestDto  = new CustomerRequestDto(
                 flightAgent.getCustomerId(),
-                "Travel Agent",
+                "TravelAgent",
                 agentEmail,
-                "01910000000"
+                "09881436772"
         );
-        // b. Flight Booking DTO
+        // Get Flight Information
+        RemoteFlightDto flightDto = flightClient.getFlightInformation(dto.getFlightId());
         FlightRequestDto flightRequestDto = new FlightRequestDto(
                 dto.getFlightId(),
-                dto.getFlightNumber(),
-                dto.getFlightOrigin(),
-                dto.getFlightDestination()
+                flightDto.getNumber(),
+                flightDto.getOrigin(),
+                flightDto.getDestination()
         );
+
 
         // c. Aggregate Flight Booking DTO
         FlightBookingRequestDto flightBookingDto = new FlightBookingRequestDto(customerRequestDto, flightRequestDto, dto.getFlightDate());
