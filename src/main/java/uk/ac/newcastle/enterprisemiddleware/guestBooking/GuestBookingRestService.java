@@ -56,9 +56,9 @@ public class GuestBookingRestService {
              GuestBooking guestBooking
     ){
         log.info("POST /guestbookings requested");
-        if(guestBooking == null || guestBooking.getCustomer()==null || guestBooking.getBooking() == null){
+        if(guestBooking == null || guestBooking.getCustomer() == null || guestBooking.getBookingRequest() == null){
             log.warning("POST /guestbookings - Invalid GuestBooking data provided (null objects)");
-            throw new RestServiceException("Bad Request: GuestBooking, Customer, and Booking data must be provided",Response.Status.BAD_REQUEST);
+            throw new RestServiceException("Bad Request: GuestBooking, Customer, and Booking data must be provided", Response.Status.BAD_REQUEST);
         }
 
         Response.ResponseBuilder builder;

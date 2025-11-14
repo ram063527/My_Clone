@@ -37,7 +37,7 @@ import static org.mockito.Mockito.*;
 @TestHTTPEndpoint(TravelAgentRestService.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @DisplayName("Travel Agent REST Service Integration Tests")
-@TestInstance(TestInstance.Lifecycle.PER_CLASS) // So we can use @BeforeAll non-static method
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @QuarkusTestResource(H2DatabaseTestResource.class)
 class TravelAgentRestServiceIntegrationTest {
 

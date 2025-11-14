@@ -10,6 +10,7 @@ import uk.ac.newcastle.enterprisemiddleware.hotel.HotelService;
 import javax.enterprise.context.ApplicationScoped;
 import javax.inject.Inject;
 import javax.inject.Named;
+import javax.transaction.Status;
 import javax.transaction.UserTransaction;
 import javax.validation.ValidationException;
 import java.util.logging.Logger;
@@ -62,19 +63,16 @@ public class GuestBookingService {
             utx.begin();
             log.info("GuestBookingService.performManualTransaction - Transaction begun");
             Customer customerData = guestBooking.getCustomer();
+            customerData.setId(null);
 
             Customer persistedCustomer = customerService.create(customerData);
             log.info("GuestBookingService.performManualTransaction - Customer persisted with id: " + persistedCustomer.getId());
             // Booking
-            Booking bookingData = guestBooking.getBooking();
-            if(bookingData.getHotel() == null || bookingData.getHotel().getId() == null){
-                throw new ValidationException("Hotel information must be provided");
-            }
+            GuestBookingRequestDto bookingReq = guestBooking.getBookingRequest();
             BookingRequestDto bookingRequestDto = new BookingRequestDto();
             bookingRequestDto.setCustomerId(persistedCustomer.getId());
-            // Assuming the hotel already exists, we use the provided hotel ID
-            bookingRequestDto.setHotelId(bookingData.getHotel().getId());
-            bookingRequestDto.setBookingDate(bookingData.getBookingDate());
+            bookingRequestDto.setHotelId(bookingReq.getHotelId());
+            bookingRequestDto.setBookingDate(bookingReq.getBookingDate());
 
             persistedBooking = bookingService.createFromRequest(bookingRequestDto);
             log.info("GuestBookingService.performManualTransaction - Booking persisted with id: " + persistedBooking.getId());
@@ -84,9 +82,16 @@ public class GuestBookingService {
 
         } catch (Exception e) {
             log.info("GuestBookingService.performManualTransaction - Transaction failed");
-            utx.rollback();
-            log.info("GuestBookingService.performManualTransaction - Transaction rolled back");
-            throw e;
+            try {
+                if (utx.getStatus() == Status.STATUS_ACTIVE || utx.getStatus() == Status.STATUS_MARKED_ROLLBACK) {
+                    utx.rollback();
+                    log.info("GuestBookingService.performManualTransaction - Transaction rolled back");
+                }
+            } catch (Exception rollbackEx) {
+                log.severe("GuestBookingService.performManualTransaction - CRITICAL: Rollback failed: " + rollbackEx.getMessage());
+                e.addSuppressed(rollbackEx); // Add the rollback error to the original exception
+            }
+            throw e; // Re-throw the original exception
         }
 
     }

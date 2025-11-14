@@ -15,9 +15,11 @@ public class GuestBooking implements Serializable {
     @NotNull(message = "Customer information must be provided")
     @Valid
     private  Customer customer;
+
+
     @NotNull(message = "Booking information must be provided")
     @Valid
-    private  Booking booking;
+    private GuestBookingRequestDto bookingRequest;
 
     public GuestBooking() {
     }
@@ -30,19 +32,19 @@ public class GuestBooking implements Serializable {
         this.customer = customer;
     }
 
-    public Booking getBooking() {
-        return booking;
+    public GuestBookingRequestDto getBookingRequest() {
+        return bookingRequest;
     }
 
-    public void setBooking(Booking booking) {
-        this.booking = booking;
+    public void setBookingRequest(GuestBookingRequestDto bookingRequest) {
+        this.bookingRequest = bookingRequest;
     }
 
     @Override
     public String toString() {
         return "GuestBooking{" +
                 "customer=" + customer +
-                ", booking=" + booking +
+                ", bookingRequest=" + bookingRequest +
                 '}';
     }
 }
