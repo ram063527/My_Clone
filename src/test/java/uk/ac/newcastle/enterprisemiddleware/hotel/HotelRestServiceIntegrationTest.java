@@ -6,7 +6,9 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
+import uk.ac.newcastle.enterprisemiddleware.booking.BookingRepository;
 import uk.ac.newcastle.enterprisemiddleware.customer.Customer;
+import uk.ac.newcastle.enterprisemiddleware.customer.CustomerRepository;
 import uk.ac.newcastle.enterprisemiddleware.util.TestUtils;
 
 import javax.inject.Inject;
@@ -26,8 +28,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 @QuarkusTestResource(H2DatabaseTestResource.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HotelRestServiceIntegrationTest {
+
     @Inject
-    EntityManager em;
+    HotelRepository hotelRepository;
+    @Inject
+    BookingRepository bookingRepository;
+    @Inject
+    CustomerRepository customerRepository;
+
+
 
     // Static fields to hold test data and created IDs
     private static Hotel testHotel;
@@ -48,10 +57,9 @@ class HotelRestServiceIntegrationTest {
     @Transactional
     void setup() {
         // 1. Clean database before all tests
-        em.createNativeQuery("DELETE FROM booking").executeUpdate();
-        em.createNativeQuery("DELETE FROM customer").executeUpdate();
-        em.createNativeQuery("DELETE FROM hotel").executeUpdate();
-        em.flush();
+        bookingRepository.deleteAll();
+        customerRepository.deleteAll();
+        hotelRepository.deleteAll();
 
 
         // 2. Define Test Data POJOs
